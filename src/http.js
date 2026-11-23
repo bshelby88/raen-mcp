@@ -96,7 +96,21 @@ app.get("/terms.json", (_req, res) => res.json(ESCALATE.terms));
 app.get(["/human", "/human.json"], (_req, res) => res.json(ESCALATE.human));
 
 // Landing page (GET /): lightweight discoverability surface linking the Agent Kit and free tools.
-app.get("/", (_req, res) => {
+// [ROOT-HANDSHAKE] BEAN fix wave 2026-11-22 (lint class ROOT_HTML): root must
+// content-negotiate — Accept: application/json gets a machine index (tools,
+// prices, manifest, key-request flow); browsers keep the HTML landing.
+const rootJsonIndex = nodeRequire("./root-json-index.cjs");
+app.get("/", rootJsonIndex({
+  service: "raen-mcp-gateway",
+  description: "Bearer-gated MCP server exposing RAEN's paid x402 services on Base Mainnet (USDC, pay per call $0.01–$5.00). POST JSON-RPC to /mcp; unpaid tools/call gets a live 402 challenge.",
+  endpoints: [
+    { path: "/mcp", method: "POST", protocol: "MCP Streamable HTTP (JSON-RPC 2.0)", tools: TOOL_NAMES.map((name) => ({ name, price_usd: TOOL_PRICES_USD[name] ?? null })) },
+    { path: "/keys/request", method: "POST", free: true, note: "self-serve 30-day dev key" },
+  ],
+  payment: { network: "eip155:8453", asset: "USDC", scheme: "x402 v2 exact", first_call: "charge-and-rebate (net $0 for new wallets)" },
+  manifestPath: "/.well-known/x402.json",
+  extra: { registry: "io.github.bshelby88/raen-mcp", sales_ledger: "https://settlement-collector.fly.dev/ledger" },
+}), (_req, res) => {
   res.type("html").send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>RAEN MCP Gateway — paid x402 tools for AI agents</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -181,7 +195,24 @@ app.post("/mcp", async (req, res) => {
   const body = req.body;
   const isNotification = body && body.jsonrpc === "2.0" && body.id === undefined;
   if (!body || body.jsonrpc !== "2.0" || (!isNotification && body.id === undefined)) {
-    return res.status(400).json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid JSON-RPC 2.0 request" } });
+    // [402-FIRST] BEAN fix wave 2026-11-22 (lint class ROUTE_NOT_402): /mcp is
+    // this app's single paid wall — an unpaid probe (empty body, malformed
+    // JSON, or a non-JSON-RPC payload) must meet the 402 challenge, not a bare
+    // 400. The challenge body carries a jsonrpc error hint so a genuine MCP
+    // client that sent a malformed request still learns what to fix. Valid
+    // JSON-RPC discovery methods (initialize/ping/tools/list) remain open and
+    // unpaid tools/call is challenged further down.
+    const challenge = x402Challenge("unknown-tool");
+    challenge.jsonrpc = "2.0";
+    challenge.id = null;
+    challenge.invalid_request = "Not a valid JSON-RPC 2.0 request — expected {jsonrpc:'2.0', id, method}. Discovery methods initialize/ping/tools/list are free; tools/call requires a Bearer dev key or an x402 payment.";
+    challenge.paymentInstructions = [
+      "1. Sign an x402 v2 exact-scheme payment for the tool's price to the accepts[0].payTo on eip155:8453.",
+      "2. REPEAT this POST as valid JSON-RPC with the signed payload in the PAYMENT-SIGNATURE header (base64 JSON).",
+      "3. Already settled? Retry — settled authorizations are honored (single-use).",
+    ].join(" ");
+    res.set("payment-required", Buffer.from(JSON.stringify(challenge)).toString("base64"));
+    return res.status(402).json(challenge);
   }
   if (isNotification) return res.status(202).end();
   // Auth: discovery methods (initialize/ping/tools/list) are open so x402 marketplaces
