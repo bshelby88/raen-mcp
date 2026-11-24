@@ -63,6 +63,50 @@ function toolDefs() {
 const app = express();
 app.use(express.json({ limit: "2mb" }));
 
+// [402-BODY-ENRICHMENT] BEAN 2026-11-23 (reverify gate c/d/e, dispute-forge a1bfe20
+// / royal-ruby a22a1d3 pattern): every 402 body must carry payment_instructions +
+// the claims-desk URL — a body without instructions loses the payer after settle.
+// Registered BEFORE all routes so this res.end hook wraps every 402 emission,
+// including the GET /mcp wall and the tools/call paywall.
+const PAYMENT_INSTRUCTIONS_402 = {
+  step_1: "Sign an x402 v2 'exact' USDC payment on Base (eip155:8453) for the tool's price to accepts[0].payTo (EIP-3009 transferWithAuthorization).",
+  step_2: "REPEAT your original request with the signed settlement payload in the 'PAYMENT-SIGNATURE' (or 'x-payment') header to receive the paid result.",
+  already_settled: "If you settled on-chain but never received your result, claim it at https://settlement-collector.fly.dev/storefront/claims with your tx hash.",
+  free_lane: "First call is free for new wallets (charge-and-rebate); a 30-day Bearer dev key is self-serve at POST /keys/request.",
+  docs: "https://bshelby88.github.io/x402-cookbook/",
+};
+app.use((req, res, next) => {
+  const origEnd = res.end.bind(res);
+  res.end = function (chunk, encoding, cb) {
+    if (res.statusCode === 402) {
+      try {
+        let text = chunk == null ? "" : String(chunk).trim();
+        const tok = res.getHeader("payment-required");
+        if ((text === "" || text === "{}") && tok) {
+          let b64 = String(tok).replace(/-/g, "+").replace(/_/g, "/");
+          while (b64.length % 4) b64 += "=";
+          text = JSON.stringify(JSON.parse(Buffer.from(b64, "base64").toString("utf8")));
+        }
+        const parsed = JSON.parse(text);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && !parsed.payment_instructions) {
+          parsed.payment_instructions = PAYMENT_INSTRUCTIONS_402;
+          const body = JSON.stringify(parsed);
+          if (!res.headersSent) {
+            if (!res.getHeader("content-type")) res.setHeader("content-type", "application/json");
+            const cl = res.getHeader("content-length");
+            if (cl) res.setHeader("content-length", Buffer.byteLength(body));
+          }
+          chunk = body;
+          if (typeof encoding === "function") { cb = encoding; encoding = undefined; }
+          else if (encoding == null) encoding = "utf8";
+        }
+      } catch (_) { /* non-JSON or headerless 402: leave untouched */ }
+    }
+    return origEnd(chunk, encoding, cb);
+  };
+  next();
+});
+
 app.get("/health", (_req, res) => res.json({ ok: true, service: "raen-mcp-gateway", tools: TOOL_NAMES }));
 
 registerKeyRoutes(app);
