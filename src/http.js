@@ -84,6 +84,12 @@ app.get("/.well-known/x402", sendDoc("openapi.json", "application/json"));
 app.get("/.well-known/agent-registration.json", sendDoc("agent-registration.json", "application/json"));
 // A2A Protocol AgentCard (A2A discovery spec) — distinct from the ERC-8004 registration above.
 app.get("/.well-known/agent.json", sendDoc("agent-card.json", "application/json"));
+// 402index domain-claim instant approval (BEAN 2026-11-23): serves the hash
+// returned by POST https://402index.io/api/v1/claim for this host — unblocks
+// pending 402index registration 33340268-ee36-4088-b40a-fedba6835044.
+app.get("/.well-known/402index-verify.txt", (_req, res) =>
+  res.type("text/plain").send("cedb826aad06fd001644bab44243f50bc78c4707949ff13c59b4eb4fd861ff87")
+);
 
 // TIFF-AGENT-ESCALATE-01 (2026-11-17): machine-readable commercial terms +
 // human handoff. Free routes — never gated by the /mcp paywall.
