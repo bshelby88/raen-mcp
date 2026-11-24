@@ -10,17 +10,21 @@ import { settleToolPayment } from "./settle.js";
 const TOOL_NAMES = TOOLS.map((t) => t.name);
 const PROTOCOL_VERSION = "2025-03-26";
 // Per-tool price in USD (mirrors src/tools.js wrap() prices). 1 USDC = 1e6 units.
+// [LADDER] Nov-24 owner-approved: tools/call $0.05 -> $0.005; cheapest tool
+// (raen_ticker_analysis — synthetic demo) $0.001; dispute_letter mirrors
+// repriced downstream dispute-forge $0.01; image_generate stays $0.01 (real
+// per-call Gemini cost).
 const TOOL_PRICES_USD = {
-  raen_law_lookup: 0.05,
-  raen_ticker_analysis: 0.05,
-  raen_dispute_letter: 0.10,
+  raen_law_lookup: 0.005,
+  raen_ticker_analysis: 0.001,
+  raen_dispute_letter: 0.01,
   raen_image_generate: 0.01,
-  raen_contract_analysis: 0.05,
+  raen_contract_analysis: 0.005,
 };
 
 // Canonical x402 v2 challenge (mirrors GET /mcp wall). Amount matches the requested tool.
 function x402Challenge(toolName) {
-  const usd = TOOL_PRICES_USD[toolName] ?? 0.05;
+  const usd = TOOL_PRICES_USD[toolName] ?? 0.005;
   return {
     x402Version: 2,
     error: "Payment required",
@@ -226,7 +230,7 @@ app.get("/mcp", (req, res) => {
     accepts: [{
       scheme: "exact",
       network: "eip155:8453",
-      amount: "50000",
+      amount: "5000",
       asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
       payTo: "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f",
       maxTimeoutSeconds: 300,
@@ -324,7 +328,7 @@ app.post("/mcp", async (req, res) => {
   // F1: settle AFTER the deliverable was produced, BEFORE releasing it.
   if (body.method === "tools/call" && !hasValidKey) {
     const toolName = (body.params || {}).name || "unknown-tool";
-    const usd = TOOL_PRICES_USD[toolName] ?? 0.05;
+    const usd = TOOL_PRICES_USD[toolName] ?? 0.005;
     const settle = await settleToolPayment(payHeader, toolName, usd);
     if (!settle.ok) {
       const challenge = x402Challenge(toolName);
