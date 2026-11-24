@@ -39,6 +39,12 @@ module.exports = function rootJsonIndex(opts) {
   };
   return function rootJsonIndexMiddleware(req, res, next) {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
+    // [PATH-SCOPE FIX] BEAN 2026-11-23: the root handshake belongs to the ROOT path
+    // only. Without this check, any app.use() mount shadows EVERY machine GET
+    // (Accept: application/json) on EVERY route — paid-route GET twins answered
+    // 200 with the root index instead of the 402 quote, and the collector's
+    // claims desk would serve the index to machine readers instead of claims.
+    if (req.path !== "/" && req.path !== "") return next();
     const accept = String(req.headers.accept || "");
     // Machine clients send Accept: application/json. Browsers send
     // text/html first — they fall through to the HTML root untouched.
