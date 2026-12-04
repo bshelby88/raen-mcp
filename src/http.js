@@ -6,6 +6,7 @@ import express from "express";
 import { TOOLS } from "./tools.js";
 import { registerKeyRoutes, isValidGatewayKey } from "./keys.js";
 import { settleToolPayment } from "./settle.js";
+import settlementTelemetry from "./settlement-telemetry.cjs";
 
 const TOOL_NAMES = TOOLS.map((t) => t.name);
 const PROTOCOL_VERSION = "2025-03-26";
@@ -66,6 +67,21 @@ function toolDefs() {
 
 const app = express();
 app.use(express.json({ limit: "2mb" }));
+
+// [TELEMETRY] Tiffany 2026-12-04: gateway settlement funnel telemetry (the money
+// gap). The gateway has ONE paid wall (/mcp) and the price varies per tool, so
+// priceOf reads the JSON-RPC tool name from the already-parsed body. Mounted
+// after express.json and before every route. Fire-and-forget; never blocks a call.
+// Requires fly secrets X402_COLLECTOR_URL + X402_COLLECTOR_KEY at deploy time.
+app.use(settlementTelemetry({
+  service: "raen-mcp-gateway",
+  paths: ["/mcp"],
+  priceOf: (req) => {
+    const name = req.body?.params?.name;
+    return name && TOOL_PRICES_USD[name] != null ? TOOL_PRICES_USD[name] : null;
+  },
+}));
+
 
 // [402-BODY-ENRICHMENT] BEAN 2026-11-23 (reverify gate c/d/e, dispute-forge a1bfe20
 // / royal-ruby a22a1d3 pattern): every 402 body must carry payment_instructions +
