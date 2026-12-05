@@ -45,7 +45,7 @@ export const TOOLS = [
     name: "raen_ticker_analysis",
     title: "RAEN Ticker Consensus Demo",
     description:
-      "Request a synthetic ticker market-consensus demo (TradingAgents payload). No live market data; not financial advice. $0.005 USDC (x402, Base).",
+      "Request a synthetic ticker market-consensus demo (TradingAgents payload). No live market data; not financial advice. $0.001 USDC (x402, Base).",
     inputSchema: {
       type: "object",
       properties: {
@@ -65,7 +65,7 @@ export const TOOLS = [
     name: "raen_dispute_letter",
     title: "RAEN Dispute Letter",
     description:
-      "Generate an FCRA-compliant credit dispute letter plus an SVG certificate of dispute (Dispute-Forge). $0.10 USDC (x402, Base).",
+      "Generate an FCRA-compliant credit dispute letter plus an SVG certificate of dispute (Dispute-Forge). $0.01 USDC (x402, Base).",
     inputSchema: {
       type: "object",
       properties: {
@@ -79,7 +79,7 @@ export const TOOLS = [
         creditor: args.creditor,
         reason: args.reason,
       });
-      return wrap("dispute-forge dispute-pack", "0.10", r);
+      return wrap("dispute-forge dispute-pack", "0.01", r);
     },
   },
   {
