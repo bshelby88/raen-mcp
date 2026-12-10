@@ -1,0 +1,82 @@
+{
+  "ts": "2026-11-26T17:44:06.354Z",
+  "buyer": "0xfBC0eb7811D477E55261d956dF39f0046E192240",
+  "status": 200,
+  "response": {
+    "ok": true,
+    "check_id": "sg_mwxudbd4b39ed301",
+    "verdict": "SHIP",
+    "target": "https://contract-eye-x402.fly.dev/api/analyze-contract",
+    "price_usdc": "$0.005",
+    "stages": {
+      "s1": {
+        "stage": "s1_live_decode",
+        "probed": [
+          "POST -> 402"
+        ],
+        "status": 402,
+        "x402_version": 2,
+        "challenge": {
+          "scheme": "exact",
+          "amount_atoms": "5000",
+          "amount_usd": 0.005,
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f",
+          "network": "eip155:8453",
+          "maxTimeoutSeconds": 300,
+          "facilitator": null
+        },
+        "bazaar_input": {
+          "text": "This agreement auto-renews every twelve months unless cancelled sixty days prior.",
+          "focus": [
+            "renewal",
+            "liability"
+          ]
+        },
+        "get_twin_status": 402,
+        "body_bytes": 2062,
+        "body_has_accepts": true,
+        "body_has_instructions": true
+      },
+      "s2": {
+        "stage": "s2_manifest_lint",
+        "manifest_status": 200,
+        "manifest_valid": true,
+        "endpoints": 4
+      },
+      "s3": {
+        "stage": "s3_payto_price_truth",
+        "expect": null,
+        "live": {
+          "scheme": "exact",
+          "amount_atoms": "5000",
+          "amount_usd": 0.005,
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f",
+          "network": "eip155:8453",
+          "maxTimeoutSeconds": 300,
+          "facilitator": null
+        },
+        "settlements_probe": {
+          "ok": true,
+          "window_blocks": 7200,
+          "count": 4,
+          "sample_tx": "0x1420b1806613b76a1a20dcfe102cf45f0ca4e977c310f75608dfa231fea0cf3e",
+          "note": null
+        }
+      },
+      "s4": {
+        "stage": "s4_delivery_probe",
+        "status": "delivered",
+        "probe_body_source": "bazaar_input_example",
+        "http": 200,
+        "probe_tx": "0xfb74ff90cea52cdd70436bdd9b80f4e534ceed86a588867f6aa2a38a06ed2dea",
+        "payload_digest": "sha256:d7d540e2bde55f84a8c565e5279b0a059eff879994f072b92a49df255aa8cecd",
+        "payload_bytes": 1200,
+        "payload_valid_json": true
+      }
+    },
+    "findings": [],
+    "receipt_url": "https://shipgate402.fly.dev/v1/ship-check/sg_mwxudbd4b39ed301"
+  }
+}
