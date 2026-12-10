@@ -1,0 +1,70 @@
+{
+  "ts": "2026-11-26T17:45:00Z",
+  "operator": "hermes (STACI exec)",
+  "spend_usdc": 0.06,
+  "balance_before": 1.628259,
+  "balance_after": 1.568259,
+  "payer": "0xfbc0eb7811d477e55261d956df39f0046e192240 (AgentCash)",
+  "402registry": {
+    "payTo": "0xbc0dcc70d8b5d85541d86ffc68d988fd59c22e68",
+    "txs": [
+      "0x86d6c0558920871e51c9315fb10db8fe0122a84b3687bbba80e8c2bcef8cd3fd",
+      "0x53e48a5988719e6137f36f0c06f68813d4c3615134e66484e833e0e25cb07faa",
+      "0xef81608f6cb84d2c43aeaae042ab3673ecff99e3a7ab70db843400b9954a0980",
+      "0xcc61a7758757af2eb2bfba6515b10b2a154de62fa4a9f3213daf5e7a7c7f2774",
+      "0xde62581fcf9a02d14151ce76a8010ae2a446e920021fa1098f98212e37ba4e3b",
+      "0x3f9ed45ed38f301ddaf55814d6c68ddda3a8baa29ad61720b9e04ac34406866a"
+    ],
+    "listed": {
+      "raen-mcp-gateway.fly.dev": {
+        "score": 79,
+        "band": "good",
+        "checkedAt": "2026-11-26T17:23:56.839Z",
+        "new": true
+      },
+      "royal-ruby-x402.fly.dev": {
+        "score": 78,
+        "band": "good",
+        "preexisting": true
+      },
+      "nanobanana-x402.fly.dev": {
+        "score": 73,
+        "band": "good",
+        "preexisting": true
+      }
+    },
+    "refused": [
+      "contract-eye-x402.fly.dev",
+      "dispute-forge-x402.fly.dev",
+      "dispute-forge-worker.raen.workers.dev"
+    ]
+  },
+  "hive402": {
+    "listed_verified_searchable": {
+      "royal-ruby law-lookup": "45hzca",
+      "contract-eye analyze-contract": "915jo6"
+    },
+    "listed_probe_verified_index_pending": [
+      "nanobanana generate-image",
+      "dispute-forge-x402 dispute-pack",
+      "dispute-forge-worker dispute-pack"
+    ],
+    "refused": {
+      "raen-mcp-gateway/mcp": "Expected HTTP 402, got 400 (MCP probe not a valid tools/call)"
+    },
+    "readback": "https://hive402.scriptmasterlabs.com/api/public/activity @2026-11-26T17:37:46Z"
+  },
+  "payapi": {
+    "submitted": {
+      "royal-ruby": {
+        "route": "https://royal-ruby-x402.fly.dev/api/law-lookup",
+        "email_conf": "2026-11-26T17:31:57Z"
+      },
+      "contract-eye": {
+        "route": "https://contract-eye-x402.fly.dev/api/analyze-contract",
+        "email_conf": "2026-11-26T17:32:42Z"
+      }
+    },
+    "wall": "human review ~24h + PayAPI-funded canary gates public listing/badge; not in /api/listings at 17:40Z"
+  }
+}

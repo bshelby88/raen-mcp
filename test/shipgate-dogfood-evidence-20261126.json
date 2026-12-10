@@ -1,0 +1,589 @@
+{
+  "ts": "2026-11-26T17:39:28.901Z",
+  "buyer": "0xfBC0eb7811D477E55261d956dF39f0046E192240",
+  "steps": [
+    {
+      "step": "A_self_check",
+      "status": 200,
+      "response": {
+        "ok": true,
+        "check_id": "sg_mwxu7kdrebbe071a",
+        "verdict": "SHIP",
+        "target": "https://shipgate402.fly.dev/v1/ship-check",
+        "price_usdc": "$0.005",
+        "stages": {
+          "s1": {
+            "stage": "s1_live_decode",
+            "probed": [
+              "POST -> 402"
+            ],
+            "status": 402,
+            "x402_version": 2,
+            "challenge": {
+              "scheme": "exact",
+              "amount_atoms": "5000",
+              "amount_usd": 0.005,
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "payTo": "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f",
+              "network": "eip155:8453",
+              "maxTimeoutSeconds": 3600,
+              "facilitator": null
+            },
+            "get_twin_status": 402,
+            "body_bytes": 3214,
+            "body_has_accepts": true,
+            "body_has_instructions": true
+          },
+          "s2": {
+            "stage": "s2_manifest_lint",
+            "manifest_status": 200,
+            "manifest_valid": true,
+            "endpoints": 3
+          },
+          "s3": {
+            "stage": "s3_payto_price_truth",
+            "expect": {
+              "amountAtoms": "5000",
+              "payTo": "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f",
+              "network": "eip155:8453"
+            },
+            "live": {
+              "scheme": "exact",
+              "amount_atoms": "5000",
+              "amount_usd": 0.005,
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "payTo": "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f",
+              "network": "eip155:8453",
+              "maxTimeoutSeconds": 3600,
+              "facilitator": null
+            },
+            "settlements_probe": {
+              "ok": true,
+              "window_blocks": 7200,
+              "count": 0,
+              "sample_tx": null,
+              "note": "no settlements to payTo in the ~30min window (public RPC log queries can return empty; verify receipts before asserting zero)"
+            }
+          },
+          "s4": {
+            "stage": "s4_delivery_probe",
+            "status": "skipped",
+            "reason": "probe not requested (set probe:true to pay-and-verify delivery)"
+          }
+        },
+        "findings": [
+          {
+            "stage": "S3",
+            "code": "ZERO_RECENT_SETTLEMENTS",
+            "message": "no recent USDC settlements to payTo in the probe window — a payTo that never settles is the classic dead-paywall signature",
+            "fix_url": "https://bshelby88.github.io/x402-cookbook/",
+            "severity": "warn"
+          }
+        ],
+        "receipt_url": "https://shipgate402.fly.dev/v1/ship-check/sg_mwxu7kdrebbe071a"
+      }
+    },
+    {
+      "step": "B_s4_probe_check",
+      "status": 200,
+      "response": {
+        "ok": true,
+        "check_id": "sg_mwxu7ngrab770be0",
+        "verdict": "FIX",
+        "target": "https://contract-eye-x402.fly.dev/api/analyze-contract",
+        "price_usdc": "$0.005",
+        "stages": {
+          "s1": {
+            "stage": "s1_live_decode",
+            "probed": [
+              "POST -> 402"
+            ],
+            "status": 402,
+            "x402_version": 2,
+            "challenge": {
+              "scheme": "exact",
+              "amount_atoms": "5000",
+              "amount_usd": 0.005,
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f",
+              "network": "eip155:8453",
+              "maxTimeoutSeconds": 300,
+              "facilitator": null
+            },
+            "get_twin_status": 402,
+            "body_bytes": 2062,
+            "body_has_accepts": true,
+            "body_has_instructions": true
+          },
+          "s2": {
+            "stage": "s2_manifest_lint",
+            "manifest_status": 200,
+            "manifest_valid": true,
+            "endpoints": 4
+          },
+          "s3": {
+            "stage": "s3_payto_price_truth",
+            "expect": {
+              "amountAtoms": "5000",
+              "payTo": "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f",
+              "network": "eip155:8453"
+            },
+            "live": {
+              "scheme": "exact",
+              "amount_atoms": "5000",
+              "amount_usd": 0.005,
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f",
+              "network": "eip155:8453",
+              "maxTimeoutSeconds": 300,
+              "facilitator": null
+            },
+            "settlements_probe": {
+              "ok": true,
+              "window_blocks": 7200,
+              "count": 1,
+              "sample_tx": "0x1420b1806613b76a1a20dcfe102cf45f0ca4e977c310f75608dfa231fea0cf3e",
+              "note": null
+            }
+          },
+          "s4": {
+            "stage": "s4_delivery_probe",
+            "status": "probe_failed",
+            "http": 400
+          }
+        },
+        "findings": [
+          {
+            "stage": "S4",
+            "code": "PROBE_DELIVERY_FAIL",
+            "message": "paid probe settled 0.005 USDC but the endpoint answered HTTP 400 — CHARGED, NOT DELIVERED (the exact failure this check exists to catch)",
+            "fix_url": "https://bshelby88.github.io/x402-cookbook/",
+            "severity": "fail"
+          }
+        ],
+        "receipt_url": "https://shipgate402.fly.dev/v1/ship-check/sg_mwxu7ngrab770be0"
+      }
+    },
+    {
+      "step": "C_batch_1",
+      "status": 200,
+      "urls": [
+        "https://royal-ruby-x402.fly.dev/api/law-lookup",
+        "https://contract-eye-x402.fly.dev/api/analyze-contract",
+        "https://nanobanana-x402.fly.dev/api/generate-image"
+      ],
+      "response": {
+        "ok": true,
+        "check_id": "sg_mwxu7smy71c11985",
+        "verdict": "SHIP",
+        "count": 3,
+        "tier_note": "batch tier is built for >=10 URLs (3 received — all processed, no extra charge; single checks are $0.005 each)",
+        "checks": [
+          {
+            "target": "https://royal-ruby-x402.fly.dev/api/law-lookup",
+            "verdict": "SHIP",
+            "stages": {
+              "s1": {
+                "stage": "s1_live_decode",
+                "probed": [
+                  "POST -> 402"
+                ],
+                "status": 402,
+                "x402_version": 2,
+                "challenge": {
+                  "scheme": "exact",
+                  "amount_atoms": "5000",
+                  "amount_usd": 0.005,
+                  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "payTo": "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f",
+                  "network": "eip155:8453",
+                  "maxTimeoutSeconds": 240,
+                  "facilitator": null
+                },
+                "get_twin_status": 402,
+                "body_bytes": 3789,
+                "body_has_accepts": true,
+                "body_has_instructions": true
+              },
+              "s2": {
+                "stage": "s2_manifest_lint",
+                "manifest_status": 200,
+                "manifest_valid": true,
+                "endpoints": 9
+              },
+              "s3": {
+                "stage": "s3_payto_price_truth",
+                "expect": null,
+                "live": {
+                  "scheme": "exact",
+                  "amount_atoms": "5000",
+                  "amount_usd": 0.005,
+                  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "payTo": "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f",
+                  "network": "eip155:8453",
+                  "maxTimeoutSeconds": 240,
+                  "facilitator": null
+                },
+                "settlements_probe": {
+                  "ok": true,
+                  "window_blocks": 7200,
+                  "count": 2,
+                  "sample_tx": "0x1420b1806613b76a1a20dcfe102cf45f0ca4e977c310f75608dfa231fea0cf3e",
+                  "note": null
+                }
+              },
+              "s4": {
+                "stage": "s4_delivery_probe",
+                "status": "skipped",
+                "reason": "probe not requested (set probe:true to pay-and-verify delivery)"
+              }
+            },
+            "findings": []
+          },
+          {
+            "target": "https://contract-eye-x402.fly.dev/api/analyze-contract",
+            "verdict": "SHIP",
+            "stages": {
+              "s1": {
+                "stage": "s1_live_decode",
+                "probed": [
+                  "POST -> 402"
+                ],
+                "status": 402,
+                "x402_version": 2,
+                "challenge": {
+                  "scheme": "exact",
+                  "amount_atoms": "5000",
+                  "amount_usd": 0.005,
+                  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f",
+                  "network": "eip155:8453",
+                  "maxTimeoutSeconds": 300,
+                  "facilitator": null
+                },
+                "get_twin_status": 402,
+                "body_bytes": 2062,
+                "body_has_accepts": true,
+                "body_has_instructions": true
+              },
+              "s2": {
+                "stage": "s2_manifest_lint",
+                "manifest_status": 200,
+                "manifest_valid": true,
+                "endpoints": 4
+              },
+              "s3": {
+                "stage": "s3_payto_price_truth",
+                "expect": null,
+                "live": {
+                  "scheme": "exact",
+                  "amount_atoms": "5000",
+                  "amount_usd": 0.005,
+                  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f",
+                  "network": "eip155:8453",
+                  "maxTimeoutSeconds": 300,
+                  "facilitator": null
+                },
+                "settlements_probe": {
+                  "ok": true,
+                  "window_blocks": 7200,
+                  "count": 2,
+                  "sample_tx": "0x1420b1806613b76a1a20dcfe102cf45f0ca4e977c310f75608dfa231fea0cf3e",
+                  "note": null
+                }
+              },
+              "s4": {
+                "stage": "s4_delivery_probe",
+                "status": "skipped",
+                "reason": "probe not requested (set probe:true to pay-and-verify delivery)"
+              }
+            },
+            "findings": []
+          },
+          {
+            "target": "https://nanobanana-x402.fly.dev/api/generate-image",
+            "verdict": "SHIP",
+            "stages": {
+              "s1": {
+                "stage": "s1_live_decode",
+                "probed": [
+                  "POST -> 402"
+                ],
+                "status": 402,
+                "x402_version": 2,
+                "challenge": {
+                  "scheme": "exact",
+                  "amount_atoms": "10000",
+                  "amount_usd": 0.01,
+                  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "payTo": "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f",
+                  "network": "eip155:8453",
+                  "maxTimeoutSeconds": 300,
+                  "facilitator": "https://raen-facilitator.fly.dev/facilitator"
+                },
+                "get_twin_status": 402,
+                "body_bytes": 2130,
+                "body_has_accepts": true,
+                "body_has_instructions": true
+              },
+              "s2": {
+                "stage": "s2_manifest_lint",
+                "manifest_status": 200,
+                "manifest_valid": true,
+                "endpoints": 2
+              },
+              "s3": {
+                "stage": "s3_payto_price_truth",
+                "expect": null,
+                "live": {
+                  "scheme": "exact",
+                  "amount_atoms": "10000",
+                  "amount_usd": 0.01,
+                  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "payTo": "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f",
+                  "network": "eip155:8453",
+                  "maxTimeoutSeconds": 300,
+                  "facilitator": "https://raen-facilitator.fly.dev/facilitator"
+                },
+                "settlements_probe": {
+                  "ok": true,
+                  "window_blocks": 7200,
+                  "count": 2,
+                  "sample_tx": "0x1420b1806613b76a1a20dcfe102cf45f0ca4e977c310f75608dfa231fea0cf3e",
+                  "note": null
+                }
+              },
+              "s4": {
+                "stage": "s4_delivery_probe",
+                "status": "skipped",
+                "reason": "probe not requested (set probe:true to pay-and-verify delivery)"
+              }
+            },
+            "findings": []
+          }
+        ],
+        "price_usdc": "$0.002",
+        "receipt_url": "https://shipgate402.fly.dev/v1/ship-check/sg_mwxu7smy71c11985"
+      }
+    },
+    {
+      "step": "C_batch_2",
+      "status": 200,
+      "urls": [
+        "https://dispute-forge-x402.fly.dev/api/dispute-pack",
+        "https://raen-mcp-gateway.fly.dev/mcp",
+        "https://dispute-forge-worker.raen.workers.dev/api/dispute-pack"
+      ],
+      "response": {
+        "ok": true,
+        "check_id": "sg_mwxu86395563954d",
+        "verdict": "FIX",
+        "count": 3,
+        "tier_note": "batch tier is built for >=10 URLs (3 received — all processed, no extra charge; single checks are $0.005 each)",
+        "checks": [
+          {
+            "target": "https://dispute-forge-x402.fly.dev/api/dispute-pack",
+            "verdict": "SHIP",
+            "stages": {
+              "s1": {
+                "stage": "s1_live_decode",
+                "probed": [
+                  "POST -> 402"
+                ],
+                "status": 402,
+                "x402_version": 2,
+                "challenge": {
+                  "scheme": "exact",
+                  "amount_atoms": "10000",
+                  "amount_usd": 0.01,
+                  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f",
+                  "network": "eip155:8453",
+                  "maxTimeoutSeconds": 300,
+                  "facilitator": "https://raen-facilitator.fly.dev/facilitator"
+                },
+                "get_twin_status": 402,
+                "body_bytes": 2795,
+                "body_has_accepts": true,
+                "body_has_instructions": true
+              },
+              "s2": {
+                "stage": "s2_manifest_lint",
+                "manifest_status": 200,
+                "manifest_valid": true,
+                "endpoints": 1
+              },
+              "s3": {
+                "stage": "s3_payto_price_truth",
+                "expect": null,
+                "live": {
+                  "scheme": "exact",
+                  "amount_atoms": "10000",
+                  "amount_usd": 0.01,
+                  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f",
+                  "network": "eip155:8453",
+                  "maxTimeoutSeconds": 300,
+                  "facilitator": "https://raen-facilitator.fly.dev/facilitator"
+                },
+                "settlements_probe": {
+                  "ok": true,
+                  "window_blocks": 7200,
+                  "count": 3,
+                  "sample_tx": "0x1420b1806613b76a1a20dcfe102cf45f0ca4e977c310f75608dfa231fea0cf3e",
+                  "note": null
+                }
+              },
+              "s4": {
+                "stage": "s4_delivery_probe",
+                "status": "skipped",
+                "reason": "probe not requested (set probe:true to pay-and-verify delivery)"
+              }
+            },
+            "findings": []
+          },
+          {
+            "target": "https://raen-mcp-gateway.fly.dev/mcp",
+            "verdict": "FIX",
+            "stages": {
+              "s1": {
+                "stage": "s1_live_decode",
+                "probed": [
+                  "GET -> 402"
+                ],
+                "status": 402,
+                "x402_version": 2,
+                "challenge": {
+                  "scheme": "exact",
+                  "amount_atoms": "50000",
+                  "amount_usd": 0.05,
+                  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f",
+                  "network": "eip155:8453",
+                  "maxTimeoutSeconds": 300,
+                  "facilitator": null
+                },
+                "get_twin_status": 402,
+                "body_bytes": 797,
+                "body_has_accepts": true,
+                "body_has_instructions": false
+              },
+              "s2": {
+                "stage": "s2_manifest_lint",
+                "manifest_status": 200,
+                "manifest_valid": true,
+                "endpoints": 0
+              },
+              "s3": {
+                "stage": "s3_payto_price_truth",
+                "expect": null,
+                "live": {
+                  "scheme": "exact",
+                  "amount_atoms": "50000",
+                  "amount_usd": 0.05,
+                  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f",
+                  "network": "eip155:8453",
+                  "maxTimeoutSeconds": 300,
+                  "facilitator": null
+                },
+                "settlements_probe": {
+                  "ok": true,
+                  "window_blocks": 7200,
+                  "count": 3,
+                  "sample_tx": "0x1420b1806613b76a1a20dcfe102cf45f0ca4e977c310f75608dfa231fea0cf3e",
+                  "note": null
+                }
+              },
+              "s4": {
+                "stage": "s4_delivery_probe",
+                "status": "skipped",
+                "reason": "probe not requested (set probe:true to pay-and-verify delivery)"
+              }
+            },
+            "findings": [
+              {
+                "stage": "S1",
+                "code": "402_BODY_THIN",
+                "message": "402 body 797B, payment_instructions MISSING — body-parsing agents cannot read the price or the settle flow",
+                "fix_url": "https://bshelby88.github.io/x402-cookbook/",
+                "severity": "warn"
+              },
+              {
+                "stage": "S2",
+                "code": "NO_ENDPOINTS",
+                "message": "manifest declares no endpoints",
+                "fix_url": "https://bshelby88.github.io/x402-cookbook/",
+                "severity": "fail"
+              }
+            ]
+          },
+          {
+            "target": "https://dispute-forge-worker.raen.workers.dev/api/dispute-pack",
+            "verdict": "SHIP",
+            "stages": {
+              "s1": {
+                "stage": "s1_live_decode",
+                "probed": [
+                  "POST -> 402"
+                ],
+                "status": 402,
+                "x402_version": 2,
+                "challenge": {
+                  "scheme": "exact",
+                  "amount_atoms": "100000",
+                  "amount_usd": 0.1,
+                  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "payTo": "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f",
+                  "network": "eip155:8453",
+                  "maxTimeoutSeconds": 300,
+                  "facilitator": "https://raen-facilitator.fly.dev/facilitator"
+                },
+                "get_twin_status": 402,
+                "body_bytes": 2399,
+                "body_has_accepts": true,
+                "body_has_instructions": true
+              },
+              "s2": {
+                "stage": "s2_manifest_lint",
+                "manifest_status": 200,
+                "manifest_valid": true,
+                "endpoints": 1
+              },
+              "s3": {
+                "stage": "s3_payto_price_truth",
+                "expect": null,
+                "live": {
+                  "scheme": "exact",
+                  "amount_atoms": "100000",
+                  "amount_usd": 0.1,
+                  "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "payTo": "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f",
+                  "network": "eip155:8453",
+                  "maxTimeoutSeconds": 300,
+                  "facilitator": "https://raen-facilitator.fly.dev/facilitator"
+                },
+                "settlements_probe": {
+                  "ok": true,
+                  "window_blocks": 7200,
+                  "count": 3,
+                  "sample_tx": "0x1420b1806613b76a1a20dcfe102cf45f0ca4e977c310f75608dfa231fea0cf3e",
+                  "note": null
+                }
+              },
+              "s4": {
+                "stage": "s4_delivery_probe",
+                "status": "skipped",
+                "reason": "probe not requested (set probe:true to pay-and-verify delivery)"
+              }
+            },
+            "findings": []
+          }
+        ],
+        "price_usdc": "$0.002",
+        "receipt_url": "https://shipgate402.fly.dev/v1/ship-check/sg_mwxu86395563954d"
+      }
+    }
+  ]
+}
