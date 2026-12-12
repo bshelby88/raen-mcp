@@ -34,10 +34,14 @@ function getPaidFetch() {
  */
 export async function paidPost(url, body) {
   const fetchWithPay = getPaidFetch();
+  // Bound the upstream call: an LLM-backed tool can run long, but an MCP client
+  // must never wait forever. F1 order means an aborted call settles nothing.
+  const timeoutMs = Number(process.env.UPSTREAM_TIMEOUT_MS || 120000);
   const res = await fetchWithPay(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const paymentHeader = res.headers.get("payment-response") || res.headers.get("x-payment-response") || null;
   const text = await res.text();
