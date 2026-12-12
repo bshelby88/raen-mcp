@@ -1,13 +1,13 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.bshelby88/raen-mcp",
-  "description": "RAEN paid x402 MCP tools: law lookup, ticker analysis demo, dispute letters, image gen, contract analysis. USDC on Base.",
+  "description": "RAEN paid x402 MCP tools: US law lookup, ticker analysis, dispute letters, image generation, contract analysis, OpenSea NFT collection intel. USDC on Base per call ($0.001-$0.01).",
   "repository": {
     "url": "https://github.com/bshelby88/raen-mcp",
     "source": "github",
     "id": "1451427779"
   },
-  "version": "1.0.2",
+  "version": "1.0.3",
   "title": "RAEN x402 Gateway",
   "websiteUrl": "https://raen-mcp-gateway.fly.dev",
   "remotes": [
