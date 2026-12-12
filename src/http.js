@@ -57,7 +57,35 @@ function x402Challenge(toolName) {
       extra: { name: "USD Coin", version: "2" },
     }],
     extensions: {
-      bazaar: { info: { input: { type: "http", queryParams: {}, method: "POST" }, output: { type: "json", example: { ok: true, result: "RAEN MCP Gateway tool result" } } } },
+      bazaar: {
+        info: {
+          input: { type: "http", method: "POST", bodyType: "json", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "raen_law_lookup", arguments: { query: "Delaware LLC formation" } } } },
+          output: { type: "json", example: { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: "[raen law-lookup · $0.005 x402 paid · live] ..." }] } } },
+        },
+        schema: {
+          $schema: "https://json-schema.org/draft/2020-12/schema",
+          type: "object",
+          properties: {
+            input: {
+              type: "object",
+              properties: {
+                type: { type: "string", const: "http" },
+                method: { type: "string", enum: ["POST"] },
+                bodyType: { type: "string", enum: ["json"] },
+                body: { type: "object", description: "MCP JSON-RPC 2.0 tools/call body" },
+              },
+              required: ["type", "method", "bodyType", "body"],
+              additionalProperties: false,
+            },
+            output: {
+              type: "object",
+              properties: { type: { type: "string" }, example: { type: "object" } },
+              required: ["type"],
+            },
+          },
+          required: ["input"],
+        },
+      },
     },
   });
 }
@@ -216,7 +244,35 @@ app.get("/mcp", (req, res) => {
       extra: { name: "USD Coin", version: "2" },
     }],
     extensions: {
-      bazaar: { info: { input: { type: "http", queryParams: {}, method: "POST" }, output: { type: "json", example: { ok: true, result: "RAEN MCP Gateway tool result" } } } },
+      bazaar: {
+        info: {
+          input: { type: "http", method: "POST", bodyType: "json", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "raen_law_lookup", arguments: { query: "Delaware LLC formation" } } } },
+          output: { type: "json", example: { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: "[raen law-lookup · $0.005 x402 paid · live] ..." }] } } },
+        },
+        schema: {
+          $schema: "https://json-schema.org/draft/2020-12/schema",
+          type: "object",
+          properties: {
+            input: {
+              type: "object",
+              properties: {
+                type: { type: "string", const: "http" },
+                method: { type: "string", enum: ["POST"] },
+                bodyType: { type: "string", enum: ["json"] },
+                body: { type: "object", description: "MCP JSON-RPC 2.0 tools/call body" },
+              },
+              required: ["type", "method", "bodyType", "body"],
+              additionalProperties: false,
+            },
+            output: {
+              type: "object",
+              properties: { type: { type: "string" }, example: { type: "object" } },
+              required: ["type"],
+            },
+          },
+          required: ["input"],
+        },
+      },
     },
   };
   withPaymentInstructions(challenge);
