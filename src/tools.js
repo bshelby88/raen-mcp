@@ -1,6 +1,7 @@
 // MCP tool definitions — one per RAEN x402 paid service.
 // Endpoints verified against each service's live /.well-known/x402.json manifest (Nov 9 2026).
 import { paidPost, truncate } from "./x402-client.js";
+import { collectionIntel } from "./opensea.js";
 
 const BASE = {
   "royal-ruby": "https://royal-ruby-x402.fly.dev",
@@ -124,6 +125,26 @@ export const TOOLS = [
       if (args.focus) body.focus = args.focus;
       const r = await paidPost(`${BASE["contract-eye"]}/api/analyze-contract`, body);
       return wrap("contract-eye analyze-contract", "0.005", r);
+    },
+  },
+  {
+    name: "raen_nft_collection_intel",
+    title: "RAEN NFT Collection Intel (OpenSea)",
+    description:
+      "Due-diligence snapshot for an NFT collection from OpenSea: floor price, all-time and 1d/7d/30d volume, owners, sales, collection verification status, category and contract addresses. $0.005 USDC (x402, Base).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: "OpenSea collection slug, e.g. 'pudgypenguins'" },
+      },
+      required: ["slug"],
+    },
+    async handler(args) {
+      const intel = await collectionIntel(String(args.slug ?? ""));
+      return {
+        content: [{ type: "text", text: "[opensea collection-intel · $0.005 x402 paid · live]\n" + truncate(JSON.stringify(intel, null, 2)) }],
+        isError: false,
+      };
     },
   },
 ];

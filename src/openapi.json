@@ -4,27 +4,104 @@
     "title": "RAEN MCP Gateway",
     "version": "1.0.0",
     "description": "RAEN paid x402 services on Base (USDC). Connect over MCP streamable HTTP at /mcp with a Bearer gateway key; each tool call settles in USDC via x402. New wallets get their first call free (charge-and-rebate, net $0). Free dev key: clear https://raen-x402-quest.vercel.app.",
-    "contact": { "name": "RAEN (Bean)", "email": "ops@royalruby.io", "url": "https://raen-api-docs.vercel.app/" },
-    "x-guidance": "Use the MCP transport at /mcp for all five tools. Prices per call are in each operation. First call per wallet is free."
+    "contact": {
+      "name": "RAEN (Bean)",
+      "email": "ops@royalruby.io",
+      "url": "https://raen-api-docs.vercel.app/"
+    },
+    "x-guidance": "Use the MCP transport at /mcp for all six tools. Prices per call are in each operation. First call per wallet is free."
   },
-  "servers": [{ "url": "https://raen-mcp-gateway.fly.dev" }],
+  "servers": [
+    {
+      "url": "https://raen-mcp-gateway.fly.dev"
+    }
+  ],
   "paths": {
     "/mcp": {
       "post": {
         "summary": "MCP streamable HTTP endpoint (JSON-RPC: initialize, tools/list, tools/call)",
-        "description": "Bearer-gated MCP server. tools/call with a paid tool returns an x402 402 payment challenge (USDC on Base); settle to execute. Tools: raen_law_lookup, raen_ticker_analysis, raen_dispute_letter, raen_image_generate, raen_contract_analysis.",
-        "x-payment-info": { "price": { "mode": "fixed", "currency": "USD", "amount": "0.01" }, "protocols": [{ "x402": {} }] },
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } },
-        "responses": { "200": { "description": "JSON-RPC response" }, "402": { "description": "Payment required (x402 challenge)" } }
+        "description": "Bearer-gated MCP server. tools/call with a paid tool returns an x402 402 payment challenge (USDC on Base); settle to execute. Tools: raen_law_lookup, raen_ticker_analysis, raen_dispute_letter, raen_image_generate, raen_contract_analysis, raen_nft_collection_intel.",
+        "x-payment-info": {
+          "price": {
+            "mode": "fixed",
+            "currency": "USD",
+            "amount": "0.01"
+          },
+          "protocols": [
+            {
+              "x402": {}
+            }
+          ]
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC response"
+          },
+          "402": {
+            "description": "Payment required (x402 challenge)"
+          }
+        }
       }
     }
   },
   "endpoints": [
-    { "path": "/mcp", "method": "POST", "price": "$0.005 USDC per tools/call (law lookup, contract analysis; ticker $0.001; dispute letter and image $0.01)", "protocol": "x402 v2 exact, USDC on Base (eip155:8453)", "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F", "description": "MCP streamable HTTP (JSON-RPC): initialize/ping/tools/list are free discovery; tools/call requires an x402 payment or a Bearer dev key", "tools": ["raen_law_lookup", "raen_ticker_analysis", "raen_dispute_letter", "raen_image_generate", "raen_contract_analysis"] },
-    { "path": "/mcp", "method": "GET", "price": "free", "description": "Canonical x402 v2 discovery challenge (402)" },
-    { "path": "/llms.txt", "method": "GET", "price": "free", "description": "Plain-text tool index for crawlers and LLM agents" },
-    { "path": "/openapi.json", "method": "GET", "price": "free", "description": "OpenAPI 3.1 spec of the gateway surface" },
-    { "path": "/pricing.md", "method": "GET", "price": "free", "description": "Human- and agent-readable price sheet" }
+    {
+      "path": "/mcp",
+      "method": "POST",
+      "price": "$0.005 USDC per tools/call (law lookup, contract analysis, NFT collection intel; ticker $0.001; dispute letter and image $0.01)",
+      "protocol": "x402 v2 exact, USDC on Base (eip155:8453)",
+      "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F",
+      "description": "MCP streamable HTTP (JSON-RPC): initialize/ping/tools/list are free discovery; tools/call requires an x402 payment or a Bearer dev key",
+      "tools": [
+        "raen_law_lookup",
+        "raen_ticker_analysis",
+        "raen_dispute_letter",
+        "raen_image_generate",
+        "raen_contract_analysis",
+        "raen_nft_collection_intel"
+      ]
+    },
+    {
+      "path": "/mcp",
+      "method": "GET",
+      "price": "free",
+      "description": "Canonical x402 v2 discovery challenge (402)"
+    },
+    {
+      "path": "/llms.txt",
+      "method": "GET",
+      "price": "free",
+      "description": "Plain-text tool index for crawlers and LLM agents"
+    },
+    {
+      "path": "/openapi.json",
+      "method": "GET",
+      "price": "free",
+      "description": "OpenAPI 3.1 spec of the gateway surface"
+    },
+    {
+      "path": "/pricing.md",
+      "method": "GET",
+      "price": "free",
+      "description": "Human- and agent-readable price sheet"
+    }
   ],
-  "x-mcp-tools": ["raen_law_lookup", "raen_ticker_analysis", "raen_dispute_letter", "raen_image_generate", "raen_contract_analysis"]
+  "x-mcp-tools": [
+    "raen_law_lookup",
+    "raen_ticker_analysis",
+    "raen_dispute_letter",
+    "raen_image_generate",
+    "raen_contract_analysis",
+    "raen_nft_collection_intel"
+  ]
 }

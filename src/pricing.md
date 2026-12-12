@@ -5,7 +5,7 @@ One paid surface: **POST /mcp** (MCP JSON-RPC 2.0 over streamable HTTP).
 | Call | Price |
 |---|---|
 | `tools/list` | FREE (discovery) |
-| `tools/call` | $0.001-$0.01 USDC per call on Base (law lookup / contract analysis $0.005, ticker $0.001, dispute letter / image $0.01) (`eip155:8453`) |
+| `tools/call` | $0.001-$0.01 USDC per call on Base (law lookup / contract analysis / NFT collection intel $0.005, ticker $0.001, dispute letter / image $0.01) (`eip155:8453`) |
 | dev key (via `POST /keys/request`) | FREE — for evaluation integrations |
 | first call charge-and-rebate | net $0 for a new paying wallet |
 

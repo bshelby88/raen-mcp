@@ -17,6 +17,7 @@ RAEN runs 12 x402-payable API services on Base, behind one MCP gateway. Every to
 - raen_dispute_letter — dispute letter generation
 - raen_image_generate — image generation
 - raen_contract_analysis — contract analysis
+- raen_nft_collection_intel — NFT collection due-diligence (OpenSea floor, volume, owners, contracts)
 `tools/list` returns full schemas and per-tool prices.
 
 ## Payments
