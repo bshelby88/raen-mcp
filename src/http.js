@@ -125,6 +125,9 @@ app.get("/openapi.json", sendDoc("openapi.json", "application/json"));
 // TIFFANY 2026-11-22: standard x402 manifest path was 404 — crawler-facing
 // manifest (resources shape, canonical payTo) + free pricing sheet.
 app.get("/.well-known/x402.json", sendDoc("x402.json", "application/json"));
+// [TIFFANY 2026-12-12] ERC-8257 / OpenSea Agent Tool Registry manifest path:
+// the registry verifier expects https://<origin>/.well-known/ai-tool/<slug>.json
+app.get(["/.well-known/ai-tool/raen-mcp-gateway.json", "/.well-known/ai-tool/raen-mcp-gateway"], sendDoc("ai-tool-raen-mcp-gateway.json", "application/json"));
 app.get("/pricing.md", sendDoc("pricing.md", "text/markdown; charset=utf-8"));
 app.get("/.well-known/x402", sendDoc("openapi.json", "application/json"));
 app.get("/.well-known/agent-registration.json", sendDoc("agent-registration.json", "application/json"));
