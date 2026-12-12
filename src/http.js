@@ -23,6 +23,12 @@ const TOOL_PRICES_USD = {
   raen_contract_analysis: 0.005,
 };
 
+// 3-decimal trim: $0.005 stays $0.005 (toFixed(2) rounded it to $0.01 and $0.001 to $0.00,
+// disagreeing with accepts[0].amount in the same 402 body).
+function priceLabel(usd) {
+  return String(usd).replace(/0+$/, "").replace(/\.$/, "");
+}
+
 // Canonical x402 v2 challenge (mirrors GET /mcp wall). Amount matches the requested tool.
 function x402Challenge(toolName) {
   const usd = TOOL_PRICES_USD[toolName] ?? 0.005;
@@ -31,7 +37,7 @@ function x402Challenge(toolName) {
     error: "Payment required",
     resource: {
       url: "https://raen-mcp-gateway.fly.dev/mcp",
-      description: `RAEN MCP Gateway tool call (${toolName}) — $${usd.toFixed(2)} USDC on Base Mainnet. First call free via charge-and-rebate, or use a free dev key from /keys/request.`,
+      description: `RAEN MCP Gateway tool call (${toolName}) — $${priceLabel(usd)} USDC on Base Mainnet. First call free via charge-and-rebate, or use a free dev key from /keys/request.`,
       mimeType: "application/json",
     },
     accepts: [{
@@ -144,6 +150,72 @@ app.get("/openapi.json", sendDoc("openapi.json", "application/json"));
 // manifest (resources shape, canonical payTo) + free pricing sheet.
 app.get("/.well-known/x402.json", sendDoc("x402.json", "application/json"));
 app.get("/pricing.md", sendDoc("pricing.md", "text/markdown; charset=utf-8"));
+// MCP tool discovery and invocation endpoints
+app.get("/tools/list", (req, res) => {
+  res.json({ tools: toolDefs() });
+});
+
+app.post("/tools/call", express.json({ limit: "256kb" }), async (req, res) => {
+  try {
+    const body = req.body;
+    if (!body || body.jsonrpc !== "2.0" || body.id === undefined) {
+      return res.status(400).json({
+        jsonrpc: "2.0",
+        id: body?.id,
+        error: { code: -32700, message: "Invalid JSON-RPC request" }
+      });
+    }
+    if (body.method === "tools/list") {
+      return res.json({ tools: toolDefs() });
+    }
+    if (body.method === "tools/call") {
+      const { name, arguments: args } = body.params || {};
+      const tool = TOOLS.find((t) => t.name === name);
+      if (!tool) {
+        return res.json({ error: { code: -32601, message: `Method not found: ${name}` } });
+      }
+      // tools/call requires either Bearer key or x402 payment — mirror the /mcp behavior
+      const auth = req.headers.authorization || "";
+      const hasValidKey = auth.startsWith("Bearer ") && isValidGatewayKey(auth.slice(7));
+      const payHeader = req.headers["payment-signature"] || req.headers["x-payment"] || null;
+      if (!hasValidKey) {
+        if (!payHeader) {
+          const challenge = x402Challenge(name);
+          challenge.paymentInstructions = [
+            `1. Sign an x402 v2 exact-scheme payment for ${challenge.accepts[0].amount} (${priceLabel(TOOL_PRICES_USD[name] ?? 0.005)} USDC) to ${challenge.accepts[0].payTo} on ${challenge.accepts[0].network}.`,
+            `2. REPEAT this exact POST with the signed payload in the PAYMENT-SIGNATURE header (base64 JSON; legacy X-PAYMENT also accepted). The gateway verifies + settles via https://raen-facilitator.fly.dev/facilitator and returns the tool result with a payment-response header.`,
+            `3. Already settled? Just retry with your payload — settled authorizations are honored (single-use).`,
+          ].join(" ");
+          res.set("payment-required", Buffer.from(JSON.stringify(challenge)).toString("base64"));
+          return res.status(402).json(challenge);
+        }
+        // F1 SETTLE-ORDER DOCTRINE: handler first, settle after, release after
+        let result;
+        try {
+          result = await tool.handler(args ?? {});
+        } catch (err) {
+          return res.json({ jsonrpc: "2.0", id: body.id, error: { code: -32603, message: `${err.message} (no payment was taken; paid calls settle only after a successful result)` } });
+        }
+        const settle = await settleToolPayment(payHeader, name, TOOL_PRICES_USD[name] ?? 0.005);
+        if (!settle.ok) {
+          const challenge = x402Challenge(name);
+          challenge.error = `Payment rejected (${settle.kind}): ${settle.detail}`;
+          res.set("payment-required", Buffer.from(JSON.stringify(challenge)).toString("base64"));
+          return res.status(402).json(challenge);
+        }
+        res.set("payment-response", Buffer.from(JSON.stringify(settle.receipt)).toString("base64"));
+        return res.json({ jsonrpc: "2.0", id: body.id, result });
+      }
+      // Bearer key present — call directly
+      return tool.handler(args ?? {});
+    }
+    return res.status(405).json({ error: { code: -32000, message: "Method not allowed" } });
+  } catch (err) {
+    return res.status(500).json({ error: { code: -32603, message: err.message } });
+  }
+});
+
+
 app.get("/.well-known/x402", sendDoc("openapi.json", "application/json"));
 app.get("/.well-known/agent-registration.json", sendDoc("agent-registration.json", "application/json"));
 // A2A Protocol AgentCard (A2A discovery spec) — distinct from the ERC-8004 registration above.
@@ -296,7 +368,7 @@ app.post("/mcp", async (req, res) => {
   if (!payHeader) {
     const challenge = x402Challenge(toolName);
     challenge.paymentInstructions = [
-      `1. Sign an x402 v2 exact-scheme payment for ${challenge.accepts[0].amount} (${TOOL_PRICES_USD[toolName]?.toFixed(2) ?? "0.05"} USDC) to ${challenge.accepts[0].payTo} on ${challenge.accepts[0].network}.`,
+      `1. Sign an x402 v2 exact-scheme payment for ${challenge.accepts[0].amount} (${priceLabel(TOOL_PRICES_USD[toolName] ?? 0.005)} USDC) to ${challenge.accepts[0].payTo} on ${challenge.accepts[0].network}.`,
       `2. REPEAT this exact POST with the signed payload in the PAYMENT-SIGNATURE header (base64 JSON; legacy X-PAYMENT also accepted). The gateway verifies + settles via https://raen-facilitator.fly.dev/facilitator and returns the tool result with a payment-response header.`,
       `3. Already settled? Just retry with your payload — settled authorizations are honored (single-use).`,
     ].join(" ");
