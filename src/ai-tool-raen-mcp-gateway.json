@@ -1,0 +1,39 @@
+{
+  "type": "https://ercs.ethereum.org/ERCS/erc-8257#tool-manifest-v1",
+  "name": "RAEN MCP Gateway",
+  "description": "One MCP endpoint, six paid RAEN tools (law lookup, ticker analysis, dispute letter, image generation, contract analysis, NFT collection intel). tools/list is free; tools/call settles USDC on Base via x402 exact/EIP-3009.",
+  "version": "1.0.0",
+  "endpoint": "https://raen-mcp-gateway.fly.dev/mcp",
+  "tags": ["mcp", "x402", "base", "usdc", "legal", "nft", "agent-tools"],
+  "inputs": {
+    "type": "object",
+    "properties": {
+      "jsonrpc": { "type": "string", "description": "JSON-RPC version, e.g. 2.0" },
+      "method": { "type": "string", "description": "MCP method: initialize, ping, tools/list (free) or tools/call (paid)" },
+      "params": { "type": "object", "description": "tools/call params: {name, arguments}" },
+      "id": { "type": ["string", "number"] }
+    },
+    "required": ["method"]
+  },
+  "outputs": {
+    "type": "object",
+    "properties": {
+      "jsonrpc": { "type": "string" },
+      "result": { "type": "object" },
+      "id": { "type": ["string", "number"] }
+    }
+  },
+  "creatorAddress": "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f",
+  "pricing": [
+    {
+      "protocol": "x402",
+      "amount": "5000",
+      "asset": "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "recipient": "eip155:8453:0x9b8a27e03ceba490953cda8ab1291c0e13baf72f"
+    }
+  ],
+  "verifiability": {
+    "tier": "self-attested",
+    "execution": "Live HTTP endpoint on Fly.io (Base mainnet settlement via RAEN x402 facilitator); responses reproducible by replaying the same MCP call."
+  }
+}
