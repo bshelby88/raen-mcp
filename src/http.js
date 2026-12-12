@@ -312,6 +312,9 @@ app.post("/mcp", async (req, res) => {
   // MCP_GATEWAY_KEY) or an x402 payment — unpaid calls get the canonical 402 challenge.
   if (body.method === "tools/call" && !hasValidKey) {
   const toolName = (body.params || {}).name || "unknown-tool";
+  if (!TOOLS.some((t) => t.name === toolName)) {
+    return res.status(400).json({ jsonrpc: "2.0", id: body.id, error: { code: -32602, message: `Unknown tool: ${toolName}` } });
+  }
   if (!payHeader) {
     // x402Challenge() already carries paymentInstructions + payment_instructions
     // (F1 fix wave 2026-11-26).
