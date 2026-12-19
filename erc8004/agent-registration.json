@@ -1,23 +1,28 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
-  "name": "RAEN MCP Gateway",
-  "description": "RAEN \u2014 12 x402-payable API services on Base, served over one MCP gateway. Legal research, contract review, dispute packages and more; every call settles in USDC via x402 (first call free via charge-and-rebate).",
+  "name": "RAEN Tool Worker",
+  "description": "RAEN \u2014 x402-payable micro tools for agents on Base, USDC per call. EVM address hygiene checks (checksum, homoglyph/poisoning lookalikes) and liveness probes, served by one serverless worker. Fleet services are offline pending restart.",
   "image": "https://raen-x402-quest.vercel.app/icon.png",
   "endpoints": [
     {
       "type": "application/json",
-      "url": "https://raen-mcp-gateway.fly.dev/mcp",
-      "transport": "MCP streamable HTTP"
+      "url": "https://serverless-worker-red.vercel.app/openapi.json",
+      "transport": "OpenAPI"
+    },
+    {
+      "type": "application/json",
+      "url": "https://serverless-worker-red.vercel.app/api/offers.json",
+      "transport": "x402 offer index"
+    },
+    {
+      "type": "application/json",
+      "url": "https://serverless-worker-red.vercel.app/api/onboarding.json",
+      "transport": "onboarding manifest"
     },
     {
       "type": "text/plain",
       "url": "https://raw.githubusercontent.com/bshelby88/raen-mcp/main/erc8004/llms.txt",
       "transport": "llms.txt"
-    },
-    {
-      "type": "text/html",
-      "url": "https://raen-api-docs.vercel.app/",
-      "transport": "docs"
     }
   ],
   "registrations": [
@@ -28,16 +33,12 @@
   ],
   "services": [
     {
-      "name": "raen_law_lookup",
-      "description": "Look up legal doctrine with citations via the RAEN gateway (x402 USDC on Base)."
+      "name": "raen_address_check",
+      "description": "EVM address hygiene: checksum, known-token label, homoglyph/invisible characters, address-poisoning lookalikes (x402, 0.001 USDC on Base)."
     },
     {
-      "name": "raen_contract_review",
-      "description": "Contract review service (x402)."
-    },
-    {
-      "name": "raen_dispute_package",
-      "description": "Dispute package generation (x402)."
+      "name": "raen_ping",
+      "description": "Liveness probe with Base block height and round-trip latency (x402, 0.001 USDC on Base)."
     }
   ],
   "agentWallet": {
