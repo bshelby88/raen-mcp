@@ -1,7 +1,7 @@
 {
   "protocolVersion": "0.3.0",
   "name": "RAEN MCP Gateway",
-  "description": "RAEN's paid x402 services on Base Mainnet, served over one gateway. Five tools (law lookup, ticker analysis, dispute letter, image generation, contract analysis); every call settles in USDC via the x402 protocol. First call per wallet is free (charge-and-rebate, net $0).",
+  "description": "RAEN's paid x402 services on Base Mainnet, served over one gateway. Six tools (law lookup, ticker analysis, dispute letter, image generation, contract analysis, NFT collection intel); every call settles in USDC via the x402 protocol. First call per wallet is free (charge-and-rebate, net $0). Prices below mirror src/http.js TOOL_PRICES_USD; live 402 challenges are the source of truth.",
   "url": "https://raen-mcp-gateway.fly.dev/mcp",
   "preferredTransport": "JSONRPC",
   "version": "1.0.0",
@@ -42,7 +42,7 @@
     {
       "id": "raen_dispute_letter",
       "name": "Dispute Letter",
-      "description": "Generate an FCRA-compliant credit dispute letter plus an SVG certificate of dispute (Dispute-Forge). Price: $0.10 USDC per call (x402, Base).",
+      "description": "Generate an FCRA-compliant credit dispute letter plus an SVG certificate of dispute (Dispute-Forge). Price: $0.01 USDC per call (x402, Base).",
       "tags": ["legal", "credit", "dispute", "documents"]
     },
     {
@@ -56,6 +56,12 @@
       "name": "Contract Analysis",
       "description": "Analyze contract text for risky, one-sided, or unusual clauses. Returns a risk score, flagged clauses with severity/explanation/suggested edits (Contract-Eye). Price: $0.005 USDC per call (x402, Base).",
       "tags": ["legal", "contracts", "risk"]
+    },
+    {
+      "id": "raen_nft_collection_intel",
+      "name": "NFT Collection Intel",
+      "description": "Due-diligence snapshot for an NFT collection from OpenSea: floor price, all-time and 1d/7d/30d volume, owners, sales, collection verification status, category and contract addresses. Price: $0.005 USDC per call (x402, Base).",
+      "tags": ["nft", "opensea", "intel"]
     }
   ],
   "supportsAuthenticatedExtendedCard": false

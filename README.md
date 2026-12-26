@@ -32,11 +32,14 @@ Full walkthrough: [cookbook recipe 22](https://github.com/bshelby88/x402-cookboo
 
 | Tool | Service | Price (USDC, Base) | Input |
 |---|---|---|---|
-| `raen_law_lookup` | royal-ruby | $0.05 | `{topic}` — FCRA/FDCPA/TILA/state-UDAP citations |
-| `raen_ticker_analysis` | tradingagents | $0.05 | `{ticker, date?}` — synthetic market-consensus demo (not financial advice) |
-| `raen_dispute_letter` | dispute-forge | $0.10 | `{creditor, reason}` — FCRA dispute letter + SVG certificate |
+| `raen_law_lookup` | royal-ruby | $0.005 | `{topic}` — FCRA/FDCPA/TILA/state-UDAP citations |
+| `raen_ticker_analysis` | tradingagents | $0.001 | `{ticker, date?}` — synthetic market-consensus demo (not financial advice) |
+| `raen_dispute_letter` | dispute-forge | $0.01 | `{creditor, reason}` — FCRA dispute letter + SVG certificate |
 | `raen_image_generate` | nanobanana | $0.01 | `{prompt, aspectRatio?}` — AI image, base64 PNG |
-| `raen_contract_analysis` | contract-eye | $0.05 | `{text, focus?}` — contract risk score + flagged clauses |
+| `raen_contract_analysis` | contract-eye | $0.005 | `{text, focus?}` — contract risk score + flagged clauses |
+| `raen_nft_collection_intel` | opensea-data | $0.005 | `{slug}` — OpenSea floor, volume, owners, contracts |
+
+Prices above mirror `TOOL_PRICES_USD` in `src/http.js` (2026-12-25). The live 402 challenge is always the source of truth.
 
 ## Run it
 
@@ -91,7 +94,7 @@ Each endpoint's path and schema are verified against the service's `/.well-known
 
 ## Test evidence (Nov 9 2026)
 
-- `npm run test:paid` → HTTP 200, real citations (`15 U.S.C. § 1681i`, `15 U.S.C. § 1692g`) for a $0.05 law-lookup.
-- MCP client (SDK) over streamable HTTP → `tools/list` returns all 5 tools; `tools/call raen_law_lookup` → HTTP 200 with citations via the deployed gateway.
+- `npm run test:paid` → HTTP 200, real citations (`15 U.S.C. § 1681i`, `15 U.S.C. § 1692g`) for a law-lookup (the Nov 9 2026 price was $0.05; the current price is $0.005 — see the Tools table).
+- MCP client (SDK) over streamable HTTP → `tools/list` returns all tools (5 at the time of this run; 6 now); `tools/call raen_law_lookup` → HTTP 200 with citations via the deployed gateway.
 
 Information only — not legal or financial advice.

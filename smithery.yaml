@@ -1,7 +1,7 @@
 {
   "name": "raen-mcp",
   "displayName": "RAEN x402 Gateway",
-  "description": "Model Context Protocol gateway exposing RAEN's paid x402 services as MCP tools: consumer-law lookup ($0.05), ticker analysis ($0.05), FCRA dispute letters ($0.75), AI image generation ($0.01), and contract risk analysis ($0.05). Each call settles USDC on Base via the x402 protocol.",
+  "description": "Model Context Protocol gateway exposing RAEN's paid x402 services as MCP tools: consumer-law lookup ($0.005), ticker analysis ($0.001), FCRA dispute letters ($0.01), AI image generation ($0.01), contract risk analysis ($0.005), and OpenSea NFT collection intel ($0.005). Each call settles USDC on Base via the x402 protocol. Live 402 challenges are the source of truth.",
   "publisher": {
     "name": "Royal Agentic Enterprises (RAEN)",
     "url": "https://github.com/bshelby88"
@@ -32,10 +32,11 @@
     }
   ],
   "pricing": {
-    "law_lookup": "$0.05",
-    "ticker_analysis": "$0.05",
-    "dispute_letter": "$0.75",
+    "law_lookup": "$0.005",
+    "ticker_analysis": "$0.001",
+    "dispute_letter": "$0.01",
     "image_generate": "$0.01",
-    "contract_analysis": "$0.05"
+    "contract_analysis": "$0.005",
+    "nft_collection_intel": "$0.005"
   }
 }

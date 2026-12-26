@@ -1,5 +1,7 @@
 # Smithery submission — PR draft (prepared, not submitted)
 
+> **Price note (2026-12-25):** the prices in this draft were updated to the current live ladder in `src/http.js` (`TOOL_PRICES_USD`). The registry YAML below is a proposal only; the live 402 challenge is the source of truth.
+
 Repo: `bshelby88/raen-mcp`
 Smithery config: `smithery.yaml` at repo root (stdio, `node src/index.js`, entrypoint `src/index.js`).
 Required env: `RAEN_PAYER_KEY` (declared in smithery.yaml `environmentVariables`).
@@ -13,9 +15,9 @@ Required env: `RAEN_PAYER_KEY` (declared in smithery.yaml `environmentVariables`
 name: raen-mcp
 displayName: RAEN x402 Gateway
 description: >
-  MCP server exposing RAEN's paid x402 services as tools: consumer-law lookup ($0.05),
-  ticker analysis ($0.05), FCRA dispute letters ($0.75), AI image generation ($0.01),
-  contract risk analysis ($0.05). Each call settles USDC on Base via the x402 protocol.
+  MCP server exposing RAEN's paid x402 services as tools: consumer-law lookup ($0.005),
+  ticker analysis ($0.001), FCRA dispute letters ($0.01), AI image generation ($0.01),
+  contract risk analysis ($0.005), NFT collection intel ($0.005). Each call settles USDC on Base via the x402 protocol.
 publisher:
   name: Royal Agentic Enterprises (RAEN)
   url: https://github.com/bshelby88
@@ -35,15 +37,17 @@ install:
         isRequired: true
 tools:
   - name: raen_law_lookup
-    description: Look up US consumer-protection law citations (FCRA, FDCPA, TILA, state UDAP). $0.05 USDC per call.
+    description: Look up US consumer-protection law citations (FCRA, FDCPA, TILA, state UDAP). $0.005 USDC per call.
   - name: raen_ticker_analysis
-    description: Synthetic ticker market-consensus demo (not financial advice). $0.05 USDC per call.
+    description: Synthetic ticker market-consensus demo (not financial advice). $0.001 USDC per call.
   - name: raen_dispute_letter
-    description: FCRA-compliant credit dispute letter + SVG certificate. $0.75 USDC per call.
+    description: FCRA-compliant credit dispute letter + SVG certificate. $0.01 USDC per call.
   - name: raen_image_generate
     description: AI image generation from a text prompt (base64 PNG). $0.01 USDC per call.
   - name: raen_contract_analysis
-    description: Contract risk analysis — score, flagged clauses, suggested edits. $0.05 USDC per call.
+    description: Contract risk analysis — score, flagged clauses, suggested edits. $0.005 USDC per call.
+  - name: raen_nft_collection_intel
+    description: OpenSea NFT collection due-diligence — floor, volume, owners, contracts. $0.005 USDC per call.
 keywords:
   - x402
   - payments
