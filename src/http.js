@@ -7,6 +7,7 @@ import { TOOLS } from "./tools.js";
 import { registerKeyRoutes, isValidGatewayKey } from "./keys.js";
 import { settleToolPayment } from "./settle.js";
 import { maybeRebateFirstCall } from "./rebate.js";
+import { validateToolArgs, shouldSettle } from "./paid-call-policy.js";
 
 const TOOL_NAMES = TOOLS.map((t) => t.name);
 const PROTOCOL_VERSION = "2025-03-26";
@@ -60,7 +61,7 @@ function x402Challenge(toolName) {
     extensions: {
       bazaar: {
         info: {
-          input: { type: "http", method: "POST", bodyType: "json", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "raen_law_lookup", arguments: { query: "Delaware LLC formation" } } } },
+          input: { type: "http", method: "POST", bodyType: "json", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "raen_law_lookup", arguments: { topic: "Delaware LLC formation" } } } },
           output: { type: "json", example: { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: "[raen law-lookup · $0.005 x402 paid · live] ..." }] } } },
         },
         schema: {
@@ -250,7 +251,7 @@ app.get("/mcp", (req, res) => {
     extensions: {
       bazaar: {
         info: {
-          input: { type: "http", method: "POST", bodyType: "json", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "raen_law_lookup", arguments: { query: "Delaware LLC formation" } } } },
+          input: { type: "http", method: "POST", bodyType: "json", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "raen_law_lookup", arguments: { topic: "Delaware LLC formation" } } } },
           output: { type: "json", example: { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: "[raen law-lookup · $0.005 x402 paid · live] ..." }] } } },
         },
         schema: {
@@ -357,14 +358,26 @@ app.post("/mcp", async (req, res) => {
       const { name, arguments: args } = body.params || {};
       const tool = TOOLS.find((t) => t.name === name);
       if (!tool) throw Object.assign(new Error(`Unknown tool: ${name}`), { code: -32602 });
+      // ARC-113 (2026-12-30): validate against the advertised inputSchema BEFORE
+      // the handler runs, so malformed arguments never spend the gateway's own
+      // upstream payment and never reach settlement.
+      const check = validateToolArgs(tool.inputSchema, args);
+      if (!check.ok) {
+        throw Object.assign(new Error(`Invalid arguments for ${name}: ${check.errors.join("; ")}`), { code: -32602 });
+      }
       result = await tool.handler(args ?? {});
+      if (result && result.isError === true) {
+        console.warn(`[mcp] ${name} handler returned isError=true; no payment will be settled`);
+      }
       break;
     }
     default:
       throw Object.assign(new Error(`Method not found: ${body.method}`), { code: -32601 });
   }
   // F1: settle AFTER the deliverable was produced, BEFORE releasing it.
-  if (body.method === "tools/call" && !hasValidKey) {
+  // ARC-113: a handler result with isError=true is NOT a deliverable — the buyer
+  // is never charged for it (no settlement, no payment-response header).
+  if (shouldSettle({ method: body.method, hasValidKey, result })) {
     const toolName = (body.params || {}).name || "unknown-tool";
     const usd = TOOL_PRICES_USD[toolName] ?? 0.005;
     const settle = await settleToolPayment(payHeader, toolName, usd);
