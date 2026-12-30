@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 // Fleet settlement telemetry (same drop-in middleware the other x402 walls use).
 // Before 2026-12-30 the gateway emitted NOTHING to settlement-collector, so paid
 // gateway calls were invisible in the sales ledger and /stats.
-const settlementTelemetry = require("../settlement-telemetry.cjs");
+const settlementTelemetry = require("./settlement-telemetry.cjs");
 // TIFF-AGENT-ESCALATE-01 (2026-11-17): machine-readable commercial terms +
 // human handoff. Free routes — never gated by the /mcp paywall.
 // ESM-safe CJS interop: this file is an ES module (package.json type:module);
