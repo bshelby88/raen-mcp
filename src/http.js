@@ -3,11 +3,23 @@
 // Auth: Authorization: Bearer <MCP_GATEWAY_KEY>  (required when MCP_GATEWAY_KEY is set — it always should be,
 //       because every tool call SPENDS the payer wallet's USDC).
 import express from "express";
+import { createRequire } from "node:module";
 import { TOOLS } from "./tools.js";
 import { registerKeyRoutes, isValidGatewayKey } from "./keys.js";
 import { settleToolPayment } from "./settle.js";
 import { maybeRebateFirstCall } from "./rebate.js";
 import { validateToolArgs, shouldSettle } from "./paid-call-policy.js";
+
+const require = createRequire(import.meta.url);
+// Fleet settlement telemetry (same drop-in middleware the other x402 walls use).
+// Before 2026-12-30 the gateway emitted NOTHING to settlement-collector, so paid
+// gateway calls were invisible in the sales ledger and /stats.
+const settlementTelemetry = require("../settlement-telemetry.cjs");
+// TIFF-AGENT-ESCALATE-01 (2026-11-17): machine-readable commercial terms +
+// human handoff. Free routes — never gated by the /mcp paywall.
+// ESM-safe CJS interop: this file is an ES module (package.json type:module);
+// bare `require` throws at import time and crash-loops the machine.
+const ESCALATE = require("./escalate-contract.cjs");
 
 const TOOL_NAMES = TOOLS.map((t) => t.name);
 const PROTOCOL_VERSION = "2025-03-26";
@@ -110,6 +122,17 @@ function toolDefs() {
 
 const app = express();
 app.use(express.json({ limit: "2mb" }));
+// Settlement telemetry: every challenge / settled / failed / free request on
+// /mcp is posted to settlement-collector (X402_COLLECTOR_URL + X402_COLLECTOR_KEY
+// are Fly secrets on this app). Mounted after express.json so the price can be
+// resolved from the tool name; never blocks or alters a response.
+app.use(settlementTelemetry({
+  service: "raen-mcp-gateway",
+  priceMap: (req) => {
+    const name = req.body && req.body.params && req.body.params.name;
+    return name ? TOOL_PRICES_USD[name] ?? null : null;
+  },
+}));
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "raen-mcp-gateway", tools: TOOL_NAMES }));
 
@@ -136,13 +159,6 @@ app.get("/.well-known/agent-registration.json", sendDoc("agent-registration.json
 // A2A Protocol AgentCard (A2A discovery spec) — distinct from the ERC-8004 registration above.
 app.get("/.well-known/agent.json", sendDoc("agent-card.json", "application/json"));
 
-// TIFF-AGENT-ESCALATE-01 (2026-11-17): machine-readable commercial terms +
-// human handoff. Free routes — never gated by the /mcp paywall.
-// ESM-safe CJS interop: this file is an ES module (package.json type:module);
-// bare `require` throws at import time and crash-loops the machine.
-import { createRequire } from "module";
-const nodeRequire = createRequire(import.meta.url);
-const ESCALATE = nodeRequire("./escalate-contract.cjs");
 app.get("/terms.json", (_req, res) => res.json(ESCALATE.terms));
 app.get(["/human", "/human.json"], (_req, res) => res.json(ESCALATE.human));
 

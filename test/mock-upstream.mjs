@@ -7,6 +7,7 @@ import fs from "node:fs";
 
 const FAC_PORT = Number(process.env.MOCK_FACILITATOR_PORT);
 const REB_PORT = Number(process.env.MOCK_REBATER_PORT);
+const COL_PORT = Number(process.env.MOCK_COLLECTOR_PORT);
 const LOG = process.env.MOCK_LOG_FILE;
 
 const log = (obj) => fs.appendFileSync(LOG, JSON.stringify(obj) + "\n");
@@ -57,6 +58,17 @@ http
     res.end(JSON.stringify({ error: "not found" }));
   })
   .listen(REB_PORT);
+
+http
+  .createServer(async (req, res) => {
+    const raw = await readBody(req);
+    let parsed = null;
+    try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = null; }
+    log({ server: "collector", path: req.url, key: req.headers["x-collector-key"] || null, body: parsed });
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ ok: true }));
+  })
+  .listen(COL_PORT);
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {

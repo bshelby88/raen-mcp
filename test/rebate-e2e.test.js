@@ -19,6 +19,7 @@ const ROOT = path.resolve(__dirname, "..");
 const PORT = 18099;
 const FAC_PORT = 18097;
 const REB_PORT = 18098;
+const COL_PORT = 18096;
 const LOG_FILE = path.join(os.tmpdir(), `raen-rebate-e2e-${process.pid}.jsonl`);
 const PAY_TO = "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f";
 const WALLET_A = "0x1111111111111111111111111111111111111111";
@@ -85,6 +86,9 @@ before(async () => {
       REBATER_SHARED_SECRET: "test-rebater-secret",
       MOCK_FACILITATOR_PORT: String(FAC_PORT),
       MOCK_REBATER_PORT: String(REB_PORT),
+      MOCK_COLLECTOR_PORT: String(COL_PORT),
+      X402_COLLECTOR_URL: `http://127.0.0.1:${COL_PORT}/events`,
+      X402_COLLECTOR_KEY: "test-collector-key",
       MOCK_LOG_FILE: LOG_FILE,
       OPENSEA_API_KEY: "test-opensea-key",
       RAEN_PAYER_KEY: "",
@@ -151,4 +155,23 @@ test("a rejected payment never calls the rebater", async () => {
   const r = await callGateway({ "payment-signature": paymentHeader(WALLET_B, "999999") });
   assert.equal(r.status, 402);
   assert.equal(logLines().filter((l) => l.server === "rebater").length, before);
+});
+
+test("a settled paid call emits settled + delivery telemetry to the collector with the tool price", async () => {
+  const collectorLines = () => logLines().filter((l) => l.server === "collector");
+  let found = null;
+  for (let i = 0; i < 60 && !found; i++) {
+    const evs = collectorLines().map((l) => l.body);
+    const settled = evs.find((e) => e && e.event === "settled" && e.tx === "0x" + "ab".repeat(32));
+    const delivery = evs.find((e) => e && e.event === "delivery" && e.tx === "0x" + "ab".repeat(32));
+    if (settled && delivery) found = { settled, delivery };
+    else await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.ok(found, "collector received settled + delivery events");
+  assert.equal(found.settled.service, "raen-mcp-gateway");
+  assert.equal(found.settled.payer, WALLET_A);
+  assert.equal(found.settled.price_usd, 0.005);
+  assert.equal(found.settled.status, 200);
+  assert.ok(found.delivery.product_digest.startsWith("sha256:"));
+  assert.equal(collectorLines()[0].key, "test-collector-key");
 });
