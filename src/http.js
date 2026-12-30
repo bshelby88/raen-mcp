@@ -6,6 +6,7 @@ import express from "express";
 import { TOOLS } from "./tools.js";
 import { registerKeyRoutes, isValidGatewayKey } from "./keys.js";
 import { settleToolPayment } from "./settle.js";
+import { maybeRebateFirstCall } from "./rebate.js";
 
 const TOOL_NAMES = TOOLS.map((t) => t.name);
 const PROTOCOL_VERSION = "2025-03-26";
@@ -337,11 +338,13 @@ app.post("/mcp", async (req, res) => {
       result = {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: { tools: {} },
-        serverInfo: {
-          name: "raen-mcp",
-          version: "1.0.0",
-          instructions: "RAEN paid x402 services. Each tool call spends USDC on Base via the x402 protocol; prices are listed per tool. New wallets get their first call free (charge-and-rebate, net $0). Earn a free gateway dev key by clearing https://raen-x402-quest.vercel.app (x402 Dev Quest).",
-        },
+        serverInfo: { name: "raen-mcp", version: "1.0.0" },
+        // MCP spec: `instructions` is a top-level InitializeResult field (it was
+        // nested inside serverInfo, where standard clients ignore it).
+        // TRUTH: the x402 Dev Quest URL is DEPLOYMENT_DISABLED on Vercel (402) —
+        // point at the working self-serve dev-key endpoint instead.
+        instructions:
+          'RAEN paid x402 services. Each tool call spends USDC on Base via the x402 protocol; prices are listed per tool. New wallets get their first call free (charge-and-rebate, net $0). Free 30-day dev key: POST /keys/request with {"email":"you@example.com"}.',
       };
       break;
     case "ping":
@@ -373,6 +376,19 @@ app.post("/mcp", async (req, res) => {
     }
     res.set("payment-response", Buffer.from(JSON.stringify(settle.receipt)).toString("base64"));
     if (settle.tx) console.log(`[mcp] ${toolName} unlocked by settlement tx=${settle.tx}`);
+    // ARC-112 free-first-call: refund the first settled call from a wallet. Bounded
+    // wait (8s) so the rebate request is actually sent before the response returns and
+    // the machine can suspend; a failure never blocks or fails the buyer's call.
+    const payer = settle.payer || (settle.receipt && settle.receipt.payer) || null;
+    if (payer) {
+      const rebate = await Promise.race([
+        maybeRebateFirstCall({ payer, amountUsd: usd, settleTx: settle.tx || null, toolName }),
+        new Promise((r) => setTimeout(() => r({ ok: false, skipped: "timeout" }), 8000)),
+      ]);
+      if (!rebate.ok && rebate.skipped && rebate.skipped !== "disabled") {
+        console.log(`[REBATE] skipped for ${payer}: ${rebate.skipped}`);
+      }
+    }
   }
   res.json({ jsonrpc: "2.0", id: body.id, result });
   } catch (err) {
