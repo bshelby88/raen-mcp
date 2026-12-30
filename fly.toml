@@ -1,6 +1,6 @@
 # fly.toml — raen-mcp-gateway
 app = "raen-mcp-gateway"
-primary_region = "ord"
+primary_region = "dfw"
 
 [build]
 

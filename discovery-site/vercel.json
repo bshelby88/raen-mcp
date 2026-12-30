@@ -1,0 +1,11 @@
+{
+  "cleanUrls": true,
+  "redirects": [
+    { "source": "/llms.txt", "destination": "https://shipgate402.fly.dev/llms.txt", "permanent": false },
+    { "source": "/openapi.json", "destination": "https://shipgate402.fly.dev/openapi.json", "permanent": false },
+    { "source": "/pricing.md", "destination": "https://shipgate402.fly.dev/pricing.md", "permanent": false },
+    { "source": "/health", "destination": "https://shipgate402.fly.dev/health", "permanent": false },
+    { "source": "/.well-known/x402.json", "destination": "https://shipgate402.fly.dev/.well-known/x402.json", "permanent": false },
+    { "source": "/.well-known/x402", "destination": "https://shipgate402.fly.dev/.well-known/x402", "permanent": false }
+  ]
+}
