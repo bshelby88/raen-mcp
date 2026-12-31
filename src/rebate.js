@@ -82,12 +82,21 @@ export async function maybeRebateFirstCall({ payer, amountUsd, settleTx, toolNam
     });
     const j = await r.json().catch(() => ({}));
     if (r.ok) {
+      const rebateTx = j.rebate_tx || null;
       rebatedAt.set(wallet, now);
-      countByDay.set(day, (countByDay.get(day) || 0) + 1);
-      console.log(
-        `[REBATE] first call refunded ${amount} USDC -> ${wallet} tool=${toolName || "?"} rebate_tx=${j.rebate_tx || "?"} (day total ${countByDay.get(day)})`,
-      );
-      return { ok: true, rebateTx: j.rebate_tx || null, deduped: !!j.deduped };
+      if (rebateTx) {
+        countByDay.set(day, (countByDay.get(day) || 0) + 1);
+        console.log(
+          `[REBATE] first call refunded ${amount} USDC -> ${wallet} tool=${toolName || "?"} rebate_tx=${rebateTx} (day total ${countByDay.get(day)})`,
+        );
+      } else {
+        // The rebater answered 200 but sent no refund (e.g. its own per-wallet dedupe).
+        // Never log this as a refund and never count it against the daily cap.
+        console.log(
+          `[REBATE] no refund sent for ${wallet} tool=${toolName || "?"} (rebater deduped=${!!j.deduped}, no rebate_tx) (day total ${countByDay.get(day) || 0})`,
+        );
+      }
+      return { ok: true, rebateTx, deduped: !!j.deduped };
     }
     console.error(`[REBATE] rebater rejected ${wallet}: ${r.status} ${j.error || ""}`);
     return { ok: false, status: r.status, error: j.error || "rejected" };

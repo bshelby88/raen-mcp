@@ -145,3 +145,25 @@ test("rebateConfig reads the env and defaults to 100/day, 30-day cooldown", () =
   assert.equal(cfg.dailyCap, 100);
   assert.equal(cfg.cooldownMs, 30 * 24 * 3600 * 1000);
 });
+
+test("rebater 200 without rebate_tx (deduped) is not logged or counted as a refund", async () => {
+  process.env.REBATE_DAILY_CAP = "1";
+  const logs = [];
+  const orig = console.log;
+  console.log = (...a) => logs.push(a.join(" "));
+  try {
+    const { fn, calls } = mockFetch(() => jsonResponse(200, { ok: true, deduped: true }));
+    const a = await maybeRebateFirstCall({ payer: PAYER, amountUsd: 0.005, toolName: "t", fetchImpl: fn });
+    assert.equal(a.ok, true);
+    assert.equal(a.rebateTx, null);
+    assert.equal(a.deduped, true);
+    // the deduped answer must not consume the daily cap
+    const b = await maybeRebateFirstCall({ payer: "0x1111111111111111111111111111111111111111", amountUsd: 0.005, toolName: "t", fetchImpl: fn });
+    assert.equal(b.ok, true);
+    assert.equal(calls.length, 2);
+  } finally {
+    console.log = orig;
+  }
+  assert.equal(logs.filter((l) => l.includes("first call refunded")).length, 0);
+  assert.equal(logs.filter((l) => l.includes("no refund sent")).length, 2);
+});
