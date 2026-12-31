@@ -1,12 +1,14 @@
 # RAEN
-RAEN runs 6 paid MCP tools on Base, behind one MCP gateway. Prices are $0.001-$0.01 USDC per call (x402 v2 exact, eip155:8453); new wallets get their first call free (charge-and-rebate, net $0).
+RAEN runs 8 paid MCP tools on Base, behind one MCP gateway. Prices are $0.001-$0.01 USDC per call (x402 v2 exact, eip155:8453); new wallets get their first call free (charge-and-rebate, net $0).
 
 ## Services
 - MCP Gateway (streamable HTTP): https://raen-mcp-gateway.fly.dev/mcp (Bearer gateway key or x402 payment; tool calls spend USDC)
-- A2A Agent Card (agent-to-agent discovery): https://raen-mcp-gateway.fly.dev/.well-known/agent.json
+- A2A Agent Card (agent-to-agent discovery): https://raen-mcp-gateway.fly.dev/.well-known/agent-card.json (alias /.well-known/agent.json)
+- MCP Server Card: https://raen-mcp-gateway.fly.dev/.well-known/mcp/server-card.json
 - OpenAPI / machine spec: https://raen-mcp-gateway.fly.dev/openapi.json
 - x402 manifest: https://raen-mcp-gateway.fly.dev/.well-known/x402.json
 - Pricing sheet: https://raen-mcp-gateway.fly.dev/pricing.md
+- Sample paid responses: https://raen-mcp-gateway.fly.dev/sample
 - Free 30-day dev key: POST https://raen-mcp-gateway.fly.dev/keys/request {"email":"you@example.com"}
 - Agent kit (LangChain/LangGraph + CrewAI): https://github.com/bshelby88/raen-agent-kit
 - Recipes: https://github.com/bshelby88/x402-cookbook
@@ -19,6 +21,8 @@ RAEN runs 6 paid MCP tools on Base, behind one MCP gateway. Prices are $0.001-$0
 - raen_image_generate — AI image generation from a text prompt ($0.01)
 - raen_contract_analysis — contract clause risk analysis with flagged clauses ($0.005)
 - raen_nft_collection_intel — NFT collection due-diligence (OpenSea floor, volume, owners, contracts) ($0.005)
+- raen_discovery_audit — audit a public seller origin for x402 machine-discovery surfaces (x402 manifest, llms.txt, pricing.md, sample, openapi, MCP server card, A2A agent card, ai-tool manifest, root JSON); grade A-F with findings and fix hints ($0.01)
+- raen_server_card — generate ready-to-serve /.well-known/mcp/server-card.json and /.well-known/agent-card.json JSON documents for an x402 seller origin ($0.005)
 `tools/list` returns full schemas and per-tool prices.
 
 ## Payments

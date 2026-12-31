@@ -31,6 +31,8 @@ const TOOL_PRICES_USD = {
   raen_image_generate: 0.01,
   raen_contract_analysis: 0.005,
   raen_nft_collection_intel: 0.005,
+  raen_discovery_audit: 0.01,
+  raen_server_card: 0.005,
 };
 
 // F1 fix wave 2026-11-26 (ShipGate402 day-one audit S1:402_BODY_THIN): the 402
@@ -158,7 +160,10 @@ app.get("/icon.svg", sendDoc("icon.svg", "image/svg+xml"));
 app.get("/.well-known/x402", sendDoc("openapi.json", "application/json"));
 app.get("/.well-known/agent-registration.json", sendDoc("agent-registration.json", "application/json"));
 // A2A Protocol AgentCard (A2A discovery spec) — distinct from the ERC-8004 registration above.
-app.get("/.well-known/agent.json", sendDoc("agent-card.json", "application/json"));
+app.get(["/.well-known/agent-card.json", "/.well-known/agent.json"], sendDoc("agent-card.json", "application/json"));
+// MCP server card (MCP discovery convention) + sample paid responses (x402-discovery-surface skill).
+app.get("/.well-known/mcp/server-card.json", sendDoc("mcp-server-card.json", "application/json"));
+app.get(["/sample", "/sample.json"], sendDoc("sample.json", "application/json"));
 
 app.get("/terms.json", (_req, res) => res.json(ESCALATE.terms));
 app.get(["/human", "/human.json"], (_req, res) => res.json(ESCALATE.human));
@@ -181,9 +186,12 @@ app.use((req, res, next) => {
     openapi: "/openapi.json",
     llms_txt: "/llms.txt",
     pricing: "/pricing.md",
+    sample: "/sample",
+    mcp_server_card: "/.well-known/mcp/server-card.json",
+    agent_card: "/.well-known/agent-card.json",
     health: "/health",
     endpoints: [
-      { path: "/mcp", method: "POST", price: "$0.001–$0.01 USDC per tools/call (law lookup / contract analysis / NFT collection intel $0.005, ticker $0.001, dispute letter / image $0.01)", protocol: "x402 v2 exact, USDC on Base (eip155:8453)", payTo: "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F", free_methods: ["initialize", "ping", "tools/list"] },
+      { path: "/mcp", method: "POST", price: "$0.001–$0.01 USDC per tools/call (law lookup / contract analysis / NFT collection intel / server card $0.005, ticker $0.001, dispute letter / image / discovery audit $0.01)", protocol: "x402 v2 exact, USDC on Base (eip155:8453)", payTo: "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F", free_methods: ["initialize", "ping", "tools/list"] },
       { path: "/mcp", method: "GET", price: "free", description: "Canonical x402 v2 discovery challenge (402)" },
     ],
     payment: { scheme: "exact", network: "eip155:8453", asset: "USDC (Base)", payTo: "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F" },
@@ -200,7 +208,7 @@ app.get("/", (_req, res) => {
 <body style="font-family:system-ui;background:#0d1117;color:#e6edf3;max-width:640px;margin:3rem auto;padding:0 1rem">
 <h1>RAEN MCP Gateway</h1>
 <p>Bearer-gated MCP server exposing RAEN's paid x402 services on Base Mainnet (USDC, pay per call $0.001–$0.01).</p>
-<p><b>Connect:</b> POST JSON-RPC to <code>/mcp</code> with <code>Authorization: Bearer &lt;key&gt;</code>. Tools: raen_law_lookup, raen_ticker_analysis, raen_dispute_letter, raen_image_generate, raen_contract_analysis, raen_nft_collection_intel.</p>
+<p><b>Connect:</b> POST JSON-RPC to <code>/mcp</code> with <code>Authorization: Bearer &lt;key&gt;</code>. Tools: raen_law_lookup, raen_ticker_analysis, raen_dispute_letter, raen_image_generate, raen_contract_analysis, raen_nft_collection_intel, raen_discovery_audit, raen_server_card.</p>
 <ul>
 <li><a style="color:#58a6ff" href="https://github.com/bshelby88/raen-agent-kit">RAEN Agent Kit</a> — LangChain/LangGraph + CrewAI templates</li>
 <li><a style="color:#58a6ff" href="https://github.com/bshelby88/x402-cookbook">x402 Integration Cookbook</a> — copy-paste client recipes</li>
@@ -211,7 +219,7 @@ app.get("/", (_req, res) => {
 <li><a style="color:#58a6ff" href="https://bshelby88.github.io/x402-paywall-generator/">x402 Paywall Code Generator</a> — copy-paste 402 middleware (Express / Hono / FastAPI) on Base USDC</li>
 <li><a style="color:#58a6ff" href="https://bshelby88.github.io/raen-postman/">Run in Postman</a> — one-click collection for all 6 tools; unpaid requests fetch a live 402 free</li>
 <li><a style="color:#58a6ff" href="https://bshelby88.github.io/raen-live-badges/">Live Badges</a> — embeddable per-service price badges ($0.001–$5.00)</li>
-<li><a style="color:#58a6ff" href="/.well-known/agent.json">A2A Agent Card</a> · <a style="color:#58a6ff" href="/.well-known/agent-registration.json">ERC-8004 registration</a></li>
+<li><a style="color:#58a6ff" href="/.well-known/agent-card.json">A2A Agent Card</a> · <a style="color:#58a6ff" href="/.well-known/mcp/server-card.json">MCP Server Card</a> · <a style="color:#58a6ff" href="/.well-known/agent-registration.json">ERC-8004 registration</a></li>
 <li><a style="color:#58a6ff" href="https://raen-blog-x402.fly.dev/">RAEN Blog</a> · <a style="color:#58a6ff" href="/health">health</a></li>
 </ul>
 <p>Free 30-day dev key, self-serve: POST <code>/keys/request</code> with <code>{"email":"you@example.com"}</code> and click the link we email you. Registry: io.github.bshelby88/raen-mcp. Sales ledger: <a style="color:#58a6ff" href="https://settlement-collector.fly.dev/ledger">settlement-collector.fly.dev/ledger</a>.</p>
@@ -250,7 +258,7 @@ app.get("/mcp", (req, res) => {
     error: "Payment required",
     resource: {
       url: "https://raen-mcp-gateway.fly.dev/mcp",
-      description: "RAEN MCP Gateway — bearer-gated MCP server with 6 paid x402 tools (legal research, ticker analysis, dispute letters, image generation, contract analysis, NFT collection intel). Pay per call in USDC on Base; first call free via charge-and-rebate.",
+      description: "RAEN MCP Gateway — bearer-gated MCP server with 8 paid x402 tools (legal research, ticker analysis, dispute letters, image generation, contract analysis, NFT collection intel, discovery-surface audit, MCP/A2A server-card generation). Pay per call in USDC on Base; first call free via charge-and-rebate.",
       mimeType: "application/json",
     },
     accepts: [{

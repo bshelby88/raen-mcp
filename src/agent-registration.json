@@ -1,7 +1,7 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "RAEN MCP Gateway",
-  "description": "RAEN \u2014 6 x402-payable tools on Base, served over one MCP gateway: law lookup, ticker consensus demo, dispute letter, image generation, contract analysis and NFT collection intel. Every call settles in USDC via x402 (first call free via charge-and-rebate).",
+  "description": "RAEN — 8 x402-payable tools on Base, served over one MCP gateway: law lookup, ticker consensus demo, dispute letter, image generation, contract analysis, NFT collection intel, discovery-surface audit and MCP/A2A server-card generation. Every call settles in USDC via x402 (first call free via charge-and-rebate).",
   "endpoints": [
     {
       "type": "application/json",
@@ -43,6 +43,14 @@
     {
       "name": "raen_nft_collection_intel",
       "description": "NFT collection due-diligence from OpenSea: floor, volume, owners, sales, contract addresses. $0.005 USDC per call on Base."
+    },
+    {
+      "name": "raen_discovery_audit",
+      "description": "Audit a public seller origin for x402 machine-discovery surfaces (x402 manifest, llms.txt, pricing.md, sample, openapi, MCP server card, A2A agent card, ai-tool manifest, root JSON handshake): per-surface pass/fail, grade A-F, findings and fix hints. $0.01 USDC per call on Base."
+    },
+    {
+      "name": "raen_server_card",
+      "description": "Generate ready-to-serve /.well-known/mcp/server-card.json and /.well-known/agent-card.json JSON documents for an x402 seller origin. $0.005 USDC per call on Base."
     }
   ],
   "agentWallet": {

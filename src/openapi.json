@@ -9,7 +9,7 @@
       "email": "ops@royalruby.io",
       "url": "https://raen-mcp-gateway.fly.dev/openapi.json"
     },
-    "x-guidance": "Use the MCP transport at /mcp for all six tools. POST JSON-RPC 2.0 (initialize, ping, tools/list are free; tools/call is paid). Prices per call are in each operation. First call per wallet is free. Unauthenticated tools/call returns an x402 v2 402 challenge (USDC on Base, eip155:8453); either settle it or send a Bearer gateway dev key."
+    "x-guidance": "Use the MCP transport at /mcp for all eight tools. POST JSON-RPC 2.0 (initialize, ping, tools/list are free; tools/call is paid). Prices per call are in each operation. First call per wallet is free. Unauthenticated tools/call returns an x402 v2 402 challenge (USDC on Base, eip155:8453); either settle it or send a Bearer gateway dev key."
   },
   "servers": [
     {
@@ -21,7 +21,7 @@
       "post": {
         "operationId": "mcpJsonRpc",
         "summary": "MCP streamable HTTP endpoint (JSON-RPC: initialize, tools/list, tools/call)",
-        "description": "Bearer-gated MCP server. tools/call with a paid tool returns an x402 402 payment challenge (USDC on Base); settle to execute. Tools: raen_law_lookup, raen_ticker_analysis, raen_dispute_letter, raen_image_generate, raen_contract_analysis, raen_nft_collection_intel. initialize/ping/tools/list are free discovery. Per-tool prices: raen_law_lookup, raen_contract_analysis, raen_nft_collection_intel $0.005; raen_ticker_analysis $0.001; raen_dispute_letter, raen_image_generate $0.01. A bare POST /mcp challenge quotes the $0.005 default.",
+        "description": "Bearer-gated MCP server. tools/call with a paid tool returns an x402 402 payment challenge (USDC on Base); settle to execute. Tools: raen_law_lookup, raen_ticker_analysis, raen_dispute_letter, raen_image_generate, raen_contract_analysis, raen_nft_collection_intel, raen_discovery_audit, raen_server_card. initialize/ping/tools/list are free discovery. Per-tool prices: raen_law_lookup, raen_contract_analysis, raen_nft_collection_intel, raen_server_card $0.005; raen_ticker_analysis $0.001; raen_dispute_letter, raen_image_generate, raen_discovery_audit $0.01. A bare POST /mcp challenge quotes the $0.005 default.",
         "security": [
           {
             "bearerAuth": []
@@ -78,7 +78,9 @@
                           "raen_dispute_letter",
                           "raen_image_generate",
                           "raen_contract_analysis",
-                          "raen_nft_collection_intel"
+                          "raen_nft_collection_intel",
+                          "raen_discovery_audit",
+                          "raen_server_card"
                         ]
                       },
                       "arguments": {
@@ -244,7 +246,7 @@
     {
       "path": "/mcp",
       "method": "POST",
-      "price": "$0.005 USDC per tools/call (law lookup, contract analysis, NFT collection intel; ticker $0.001; dispute letter and image $0.01)",
+      "price": "$0.005 USDC per tools/call (law lookup, contract analysis, NFT collection intel, server card; ticker $0.001; dispute letter, image and discovery audit $0.01)",
       "protocol": "x402 v2 exact, USDC on Base (eip155:8453)",
       "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F",
       "description": "MCP streamable HTTP (JSON-RPC): initialize/ping/tools/list are free discovery; tools/call requires an x402 payment or a Bearer dev key",
@@ -254,7 +256,9 @@
         "raen_dispute_letter",
         "raen_image_generate",
         "raen_contract_analysis",
-        "raen_nft_collection_intel"
+        "raen_nft_collection_intel",
+        "raen_discovery_audit",
+        "raen_server_card"
       ]
     },
     {
@@ -288,6 +292,8 @@
     "raen_dispute_letter",
     "raen_image_generate",
     "raen_contract_analysis",
-    "raen_nft_collection_intel"
+    "raen_nft_collection_intel",
+    "raen_discovery_audit",
+    "raen_server_card"
   ]
 }

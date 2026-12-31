@@ -38,6 +38,8 @@ Full walkthrough: [cookbook recipe 22](https://github.com/bshelby88/x402-cookboo
 | `raen_image_generate` | nanobanana | $0.01 | `{prompt, aspectRatio?}` — AI image, base64 PNG |
 | `raen_contract_analysis` | contract-eye | $0.005 | `{text, focus?}` — contract risk score + flagged clauses |
 | `raen_nft_collection_intel` | opensea-data | $0.005 | `{slug}` — OpenSea floor, volume, owners, contracts |
+| `raen_discovery_audit` | raen-mcp (local, SSRF-guarded) | $0.01 | `{url, ai_tool_slug?}` — grade a seller origin's x402 discovery surfaces A–F with findings + fix hints |
+| `raen_server_card` | raen-mcp (local, no network) | $0.005 | `{url, name, description?, tools?, version?}` — generate MCP server-card + A2A agent-card JSON |
 
 Prices above mirror `TOOL_PRICES_USD` in `src/http.js` (2026-12-25). The live 402 challenge is always the source of truth.
 

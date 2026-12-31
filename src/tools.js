@@ -2,6 +2,7 @@
 // Endpoints verified against each service's live /.well-known/x402.json manifest (Nov 9 2026).
 import { paidPost, truncate } from "./x402-client.js";
 import { collectionIntel } from "./opensea.js";
+import { discoveryAudit, generateServerCard } from "./discovery.js";
 
 const BASE = {
   "royal-ruby": "https://royal-ruby-x402.fly.dev",
@@ -145,6 +146,59 @@ export const TOOLS = [
         content: [{ type: "text", text: "[opensea collection-intel · $0.005 x402 paid · live]\n" + truncate(JSON.stringify(intel, null, 2)) }],
         isError: false,
       };
+    },
+  },
+  {
+    name: "raen_discovery_audit",
+    title: "RAEN Discovery-Surface Audit",
+    description:
+      "Audit a public seller origin for x402 machine-discovery surfaces (/.well-known/x402.json, /llms.txt, /pricing.md, /sample, /openapi.json, /.well-known/mcp/server-card.json, /.well-known/agent-card.json, /.well-known/ai-tool/<slug>.json, root JSON handshake). Returns per-surface pass/fail, grade A-F, findings and fix hints. $0.01 USDC (x402, Base).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", minLength: 8, description: "Public origin of an x402 seller service, e.g. https://seller.example" },
+        ai_tool_slug: { type: "string", description: "Optional ERC-8257 ai-tool manifest slug to probe" },
+      },
+      required: ["url"],
+    },
+    async handler(args) {
+      try {
+        const report = await discoveryAudit(args.url, { aiToolSlug: args.ai_tool_slug });
+        return wrap("raen discovery-audit", "0.01", { status: 200, json: report });
+      } catch (e) {
+        return {
+          content: [{ type: "text", text: `[raen discovery-audit · $0.01 x402 · error]\n${truncate(String(e?.message ?? e))}` }],
+          isError: true,
+        };
+      }
+    },
+  },
+  {
+    name: "raen_server_card",
+    title: "RAEN MCP Server Card + A2A Agent Card Generator",
+    description:
+      "Generate ready-to-serve /.well-known/mcp/server-card.json and /.well-known/agent-card.json JSON documents for an x402 seller origin from url, name and optional tools/description/version. Never fetches or modifies your origin. $0.005 USDC (x402, Base).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        url: { type: "string", minLength: 8, description: "Public origin of the service, e.g. https://seller.example" },
+        name: { type: "string", minLength: 1, description: "Service name, e.g. Acme x402" },
+        description: { type: "string", description: "Optional one-line service description" },
+        tools: { description: "Optional tool names or 'name: description' pairs (comma-separated string or array of strings)" },
+        version: { type: "string", description: "Optional semver version (default 1.0.0)" },
+      },
+      required: ["url", "name"],
+    },
+    async handler(args) {
+      try {
+        const out = await generateServerCard(args);
+        return wrap("raen server-card", "0.005", { status: 200, json: out });
+      } catch (e) {
+        return {
+          content: [{ type: "text", text: `[raen server-card · $0.005 x402 · error]\n${truncate(String(e?.message ?? e))}` }],
+          isError: true,
+        };
+      }
     },
   },
 ];

@@ -1,0 +1,105 @@
+{
+  "service": "raen-mcp-gateway",
+  "note": "Example gateway responses. Shapes are stable; values vary. Send JSON-RPC 2.0 to POST /mcp. initialize, ping and tools/list are free; tools/call returns a 402 challenge unless a valid Bearer gateway key is sent, and settles USDC on Base (eip155:8453) after a successful result.",
+  "discovery": {
+    "openapi": "https://raen-mcp-gateway.fly.dev/openapi.json",
+    "x402_manifest": "https://raen-mcp-gateway.fly.dev/.well-known/x402.json",
+    "llms_txt": "https://raen-mcp-gateway.fly.dev/llms.txt",
+    "pricing_md": "https://raen-mcp-gateway.fly.dev/pricing.md",
+    "sample": "https://raen-mcp-gateway.fly.dev/sample",
+    "mcp_server_card": "https://raen-mcp-gateway.fly.dev/.well-known/mcp/server-card.json",
+    "agent_card": "https://raen-mcp-gateway.fly.dev/.well-known/agent-card.json",
+    "agent_registration": "https://raen-mcp-gateway.fly.dev/.well-known/agent-registration.json",
+    "ai_tool_manifest": "https://raen-mcp-gateway.fly.dev/.well-known/ai-tool/raen-mcp-gateway.json"
+  },
+  "samples": [
+    {
+      "method": "tools/call",
+      "tool": "raen_law_lookup",
+      "price_usd": "0.005",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": { "name": "raen_law_lookup", "arguments": { "topic": "debt collection calls at work" } }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "[royal-ruby law-lookup · $0.005 x402 paid · HTTP 200]\n{ \"citations\": [ ... ], \"summary\": \"...\" }"
+            }
+          ],
+          "isError": false
+        }
+      }
+    },
+    {
+      "method": "tools/call",
+      "tool": "raen_discovery_audit",
+      "price_usd": "0.01",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": { "name": "raen_discovery_audit", "arguments": { "url": "https://seller.example" } }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "[raen discovery-audit · $0.01 x402 paid · HTTP 200]\n{\"ok\":true,\"spec\":\"raen.discovery-audit/v1\",\"origin\":\"https://seller.example\",\"grade\":\"B\",\"pass\":7,\"total\":9,\"mandatory_pass\":4,\"mandatory_total\":4,\"summary\":\"grade B: 7/9 surfaces present (4/4 mandatory)\",\"surfaces\":[{\"id\":\"x402_manifest\",\"required\":true,\"status\":200,\"ok\":true}],\"findings\":[{\"code\":\"MCP_SERVER_CARD_MISSING\",\"severity\":\"warning\",\"surface\":\"mcp_server_card\"}]}"
+            }
+          ],
+          "isError": false
+        }
+      }
+    },
+    {
+      "method": "tools/call",
+      "tool": "raen_server_card",
+      "price_usd": "0.005",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": { "name": "raen_server_card", "arguments": { "url": "https://seller.example", "name": "Seller x402", "tools": "ping: Liveness probe" } }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "[raen server-card · $0.005 x402 paid · HTTP 200]\n{\"ok\":true,\"spec\":\"raen.server-card/v1\",\"name\":\"Seller x402\",\"origin\":\"https://seller.example\",\"mcp_server_card\":{\"name\":\"Seller x402\",\"remotes\":[{\"type\":\"streamable-http\",\"url\":\"https://seller.example/mcp\"}]},\"agent_card\":{\"protocolVersion\":\"0.3.0\",\"name\":\"Seller x402\",\"url\":\"https://seller.example/mcp\"},\"serve_at\":{\"mcp_server_card\":\"GET https://seller.example/.well-known/mcp/server-card.json\",\"agent_card\":\"GET https://seller.example/.well-known/agent-card.json\"}}"
+            }
+          ],
+          "isError": false
+        }
+      }
+    }
+  ],
+  "payment_402_shape": {
+    "x402Version": 2,
+    "error": "Payment required",
+    "resource": { "url": "https://raen-mcp-gateway.fly.dev/mcp", "description": "RAEN MCP Gateway tool call (raen_discovery_audit) — $0.010 USDC on Base Mainnet.", "mimeType": "application/json" },
+    "accepts": [
+      {
+        "scheme": "exact",
+        "network": "eip155:8453",
+        "amount": "10000",
+        "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72f",
+        "maxTimeoutSeconds": 300,
+        "extra": { "name": "USD Coin", "version": "2" }
+      }
+    ]
+  }
+}
