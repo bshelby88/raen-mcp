@@ -154,6 +154,7 @@ app.get("/.well-known/x402.json", sendDoc("x402.json", "application/json"));
 // the registry verifier expects https://<origin>/.well-known/ai-tool/<slug>.json
 app.get(["/.well-known/ai-tool/raen-mcp-gateway.json", "/.well-known/ai-tool/raen-mcp-gateway"], sendDoc("ai-tool-raen-mcp-gateway.json", "application/json"));
 app.get("/pricing.md", sendDoc("pricing.md", "text/markdown; charset=utf-8"));
+app.get("/icon.svg", sendDoc("icon.svg", "image/svg+xml"));
 app.get("/.well-known/x402", sendDoc("openapi.json", "application/json"));
 app.get("/.well-known/agent-registration.json", sendDoc("agent-registration.json", "application/json"));
 // A2A Protocol AgentCard (A2A discovery spec) — distinct from the ERC-8004 registration above.
@@ -187,7 +188,7 @@ app.use((req, res, next) => {
     ],
     payment: { scheme: "exact", network: "eip155:8453", asset: "USDC (Base)", payTo: "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F" },
     recovery: "https://settlement-collector.fly.dev/storefront/claims",
-    docs: "https://raen-api-docs.vercel.app/",
+    docs: "https://raen-mcp-gateway.fly.dev/openapi.json",
   });
 });
 
@@ -207,14 +208,11 @@ app.get("/", (_req, res) => {
 <li><a style="color:#58a6ff" href="https://bshelby88.github.io/x402-scorecard/">x402 Launch Readiness Scorecard</a> — is your paid API agent-ready? 60-second score</li>
 <li><a style="color:#58a6ff" href="https://bshelby88.github.io/raen-payback-calculator/">x402 Payback Calculator</a> — pay-per-call vs flat SaaS, side by side</li>
 <li><a style="color:#58a6ff" href="https://x402-playground.fly.dev/">x402 Live Playground</a> — watch a real 402 challenge decoded live, no wallet needed</li>
-<li><a style="color:#58a6ff" href="https://x402-decoder.vercel.app">x402 Challenge Decoder</a> — paste a payment-required header, get decoded accepts[] JSON</li>
 <li><a style="color:#58a6ff" href="https://bshelby88.github.io/x402-paywall-generator/">x402 Paywall Code Generator</a> — copy-paste 402 middleware (Express / Hono / FastAPI) on Base USDC</li>
-<li><a style="color:#58a6ff" href="https://bshelby88.github.io/raen-postman/">Run in Postman</a> — one-click collection for all 12 services; unpaid requests fetch a live 402 free</li>
-<li><a style="color:#58a6ff" href="https://bshelby88.github.io/raen-live-badges/">Live Badges</a> — embeddable per-service price badges ($0.01–$5.00)</li>
-<li><a style="color:#58a6ff" href="https://raen-udap-explorer.vercel.app">State UDAP Explorer</a> — plain-English guide to the 10 most-cited state UDAP statutes</li>
-<li><a style="color:#58a6ff" href="https://raen-referral.vercel.app">Referral Bounty</a> — $1 USDC for a working integration referral</li>
+<li><a style="color:#58a6ff" href="https://bshelby88.github.io/raen-postman/">Run in Postman</a> — one-click collection for all 6 tools; unpaid requests fetch a live 402 free</li>
+<li><a style="color:#58a6ff" href="https://bshelby88.github.io/raen-live-badges/">Live Badges</a> — embeddable per-service price badges ($0.001–$5.00)</li>
 <li><a style="color:#58a6ff" href="/.well-known/agent.json">A2A Agent Card</a> · <a style="color:#58a6ff" href="/.well-known/agent-registration.json">ERC-8004 registration</a></li>
-<li><a style="color:#58a6ff" href="https://raen.royalruby.io">RAEN Blog</a> · <a style="color:#58a6ff" href="/health">health</a></li>
+<li><a style="color:#58a6ff" href="https://raen-blog-x402.fly.dev/">RAEN Blog</a> · <a style="color:#58a6ff" href="/health">health</a></li>
 </ul>
 <p>Free 30-day dev key, self-serve: POST <code>/keys/request</code> with <code>{"email":"you@example.com"}</code> and click the link we email you. Registry: io.github.bshelby88/raen-mcp. Sales ledger: <a style="color:#58a6ff" href="https://settlement-collector.fly.dev/ledger">settlement-collector.fly.dev/ledger</a>.</p>
 </body></html>`);

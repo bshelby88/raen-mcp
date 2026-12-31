@@ -27,7 +27,7 @@
   ],
   "icons": [
     {
-      "src": "https://bshelby88.github.io/raen-mcp/docs/icon.svg",
+      "src": "https://raen-mcp-gateway.fly.dev/icon.svg",
       "mimeType": "image/svg+xml",
       "sizes": [
         "any"

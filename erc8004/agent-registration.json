@@ -1,22 +1,21 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "RAEN Tool Worker",
-  "description": "RAEN \u2014 x402-payable micro tools for agents on Base, USDC per call. EVM address hygiene checks (checksum, homoglyph/poisoning lookalikes) and liveness probes, served by one serverless worker. Fleet services are offline pending restart.",
-  "image": "https://raen-x402-quest.vercel.app/icon.png",
+  "description": "RAEN \u2014 x402-payable micro tools for agents on Base, USDC per call: USDC balance, ERC-20 allowance check, Base gas price, EVM address hygiene, Base receipt verification, x402 endpoint scanning. Served by one Fly.io service at raen-tool-worker.fly.dev.",
   "endpoints": [
     {
       "type": "application/json",
-      "url": "https://serverless-worker-red.vercel.app/openapi.json",
+      "url": "https://raen-tool-worker.fly.dev/openapi.json",
       "transport": "OpenAPI"
     },
     {
       "type": "application/json",
-      "url": "https://serverless-worker-red.vercel.app/api/offers.json",
+      "url": "https://raen-tool-worker.fly.dev/api/offers.json",
       "transport": "x402 offer index"
     },
     {
       "type": "application/json",
-      "url": "https://serverless-worker-red.vercel.app/api/onboarding.json",
+      "url": "https://raen-tool-worker.fly.dev/api/onboarding.json",
       "transport": "onboarding manifest"
     },
     {
@@ -33,12 +32,32 @@
   ],
   "services": [
     {
-      "name": "raen_address_check",
-      "description": "EVM address hygiene: checksum, known-token label, homoglyph/invisible characters, address-poisoning lookalikes (x402, 0.001 USDC on Base)."
+      "name": "raen_ping",
+      "description": "Liveness probe with Base block height and round-trip latency (x402, $0.001 USDC on Base)."
     },
     {
-      "name": "raen_ping",
-      "description": "Liveness probe with Base block height and round-trip latency (x402, 0.001 USDC on Base)."
+      "name": "raen_address_check",
+      "description": "EVM address hygiene: EIP-55 checksum, known-token label, homoglyph/invisible characters, address-poisoning lookalikes (x402, $0.001 USDC on Base)."
+    },
+    {
+      "name": "raen_receipt_check",
+      "description": "Verify a Base transaction receipt: status, block, decoded USDC transfers, x402 settlement check (x402, $0.001 USDC on Base)."
+    },
+    {
+      "name": "raen_usdc_balance",
+      "description": "USDC balance of an address on Base (x402, $0.001 USDC on Base)."
+    },
+    {
+      "name": "raen_gas_price",
+      "description": "Current Base gas price, base fee and suggested priority fee (x402, $0.001 USDC on Base)."
+    },
+    {
+      "name": "raen_allowance_check",
+      "description": "ERC-20 approval scan for owner + spender, unlimited flag included (x402, $0.001 USDC on Base)."
+    },
+    {
+      "name": "raen_x402_scan",
+      "description": "Scan any public x402 endpoint: probe its 402 response, list defects, grade A-F (x402, $0.01 USDC on Base)."
     }
   ],
   "agentWallet": {

@@ -1,28 +1,30 @@
 # RAEN
-RAEN runs 12 x402-payable API services on Base, behind one MCP gateway. Every tool call settles in USDC on-chain via the x402 protocol; new wallets get their first call free (charge-and-rebate, net $0).
+RAEN runs 6 paid MCP tools on Base, behind one MCP gateway. Prices are $0.001-$0.01 USDC per call (x402 v2 exact, eip155:8453); new wallets get their first call free (charge-and-rebate, net $0).
 
 ## Services
-- MCP Gateway (streamable HTTP): https://raen-mcp-gateway.fly.dev/mcp (Bearer gateway key; tool calls spend USDC)
+- MCP Gateway (streamable HTTP): https://raen-mcp-gateway.fly.dev/mcp (Bearer gateway key or x402 payment; tool calls spend USDC)
 - A2A Agent Card (agent-to-agent discovery): https://raen-mcp-gateway.fly.dev/.well-known/agent.json
-- API docs / OpenAPI: https://raen-api-docs.vercel.app/ · machine spec: https://raen-mcp-gateway.fly.dev/openapi.json
-- x402 Dev Quest (free gateway key): https://raen-x402-quest.vercel.app
-- UDAP explorer: https://raen-udap-explorer.vercel.app/
+- OpenAPI / machine spec: https://raen-mcp-gateway.fly.dev/openapi.json
+- x402 manifest: https://raen-mcp-gateway.fly.dev/.well-known/x402.json
+- Pricing sheet: https://raen-mcp-gateway.fly.dev/pricing.md
+- Free 30-day dev key: POST https://raen-mcp-gateway.fly.dev/keys/request {"email":"you@example.com"}
 - Agent kit (LangChain/LangGraph + CrewAI): https://github.com/bshelby88/raen-agent-kit
 - Recipes: https://github.com/bshelby88/x402-cookbook
-- Blog: https://raen.royalruby.io
+- Blog: https://raen-blog-x402.fly.dev/
 
 ## Tools (via MCP gateway, POST /mcp)
-- raen_law_lookup — legal doctrine lookup with citations
-- raen_ticker_analysis — market/ticker analysis
-- raen_dispute_letter — dispute letter generation
-- raen_image_generate — image generation
-- raen_contract_analysis — contract analysis
-- raen_nft_collection_intel — NFT collection due-diligence (OpenSea floor, volume, owners, contracts)
+- raen_law_lookup — legal doctrine lookup with citations ($0.005)
+- raen_ticker_analysis — synthetic ticker market-consensus demo, no live market data ($0.001)
+- raen_dispute_letter — FCRA credit dispute letter + SVG certificate of dispute ($0.01)
+- raen_image_generate — AI image generation from a text prompt ($0.01)
+- raen_contract_analysis — contract clause risk analysis with flagged clauses ($0.005)
+- raen_nft_collection_intel — NFT collection due-diligence (OpenSea floor, volume, owners, contracts) ($0.005)
 `tools/list` returns full schemas and per-tool prices.
 
 ## Payments
-x402 / USDC on Base. First call free per wallet. Payer wallet: 0xfbc0eb7811d477e55261d956df39f0046e192240
-ERC-8004 agent identity: eip155:8453:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432 agentId 1178050 (https://raen-mcp-gateway.fly.dev/.well-known/agent-registration.json)
+x402 v2 exact, USDC on Base (eip155:8453). Payee (payTo): 0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F. First call free per wallet (charge-and-rebate).
+ERC-8004 agentWallet: 0xfbc0eb7811d477e55261d956df39f0046e192240
+ERC-8004 identity: agentId 1178050 on eip155:8453:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432 belongs to the RAEN Tool Worker (https://raen-tool-worker.fly.dev/openapi.json); this gateway is not separately registered on-chain.
 
 ## Claims desk (paid but got nothing — do not pay again)
 - Lookup your payment: GET https://settlement-collector.fly.dev/storefront/claims?tx=<tx hash> or ?payer=<your address>

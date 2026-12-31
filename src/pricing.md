@@ -1,4 +1,4 @@
-# RAEN MCP Gateway — Pricing (live as of 2026-11-22)
+# RAEN MCP Gateway — Pricing (live as of 2026-12-31)
 
 One paid surface: **POST /mcp** (MCP JSON-RPC 2.0 over streamable HTTP).
 

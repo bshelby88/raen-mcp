@@ -1,19 +1,24 @@
-# RAEN
-RAEN runs 12 x402-payable API services on Base, behind one MCP gateway. Every tool call settles in USDC on-chain via the x402 protocol; new wallets get their first call free (charge-and-rebate, net $0).
+# RAEN Tool Worker
+RAEN runs 6 paid MCP tools on Base behind one MCP gateway (https://raen-mcp-gateway.fly.dev), and RAEN's Tool Worker micro-tools for agents at https://raen-tool-worker.fly.dev. Every call settles in USDC on-chain via the x402 protocol (x402 v2 exact, eip155:8453).
 
 ## Services
-- MCP Gateway (streamable HTTP): https://raen-mcp-gateway.fly.dev/mcp (Bearer gateway key; tool calls spend USDC)
-- API docs / OpenAPI: https://raen-api-docs.vercel.app/
-- x402 Dev Quest (free gateway key): https://raen-x402-quest.vercel.app
-- UDAP explorer: https://raen-udap-explorer.vercel.app/
+- Tool Worker (HTTP API): https://raen-tool-worker.fly.dev (OpenAPI: https://raen-tool-worker.fly.dev/openapi.json)
+- MCP Gateway: https://raen-mcp-gateway.fly.dev/mcp (llms.txt: https://raen-mcp-gateway.fly.dev/llms.txt)
+- x402 manifest: https://raen-mcp-gateway.fly.dev/.well-known/x402.json
 - Agent kit (LangChain/LangGraph + CrewAI): https://github.com/bshelby88/raen-agent-kit
 - Recipes: https://github.com/bshelby88/x402-cookbook
+- Blog: https://raen-blog-x402.fly.dev/
 
-## Tools (via MCP gateway)
-- raen_law_lookup — legal doctrine lookup with citations
-- raen_contract_review — contract review
-- raen_dispute_package — dispute package generation
-- plus 2 more service endpoints; `tools/list` returns all 5.
+## Tool Worker tools (GET/POST per OpenAPI, USDC on Base)
+- raen_ping — liveness probe: Base block height, latency (/api/ping, $0.001)
+- raen_address_check — EVM address hygiene: checksum, known-token label, address-poisoning lookalikes (/api/address-check, $0.001)
+- raen_receipt_check — Base transaction receipt: status, block, decoded USDC transfers, x402 settlement check (/api/receipt-check, $0.001)
+- raen_usdc_balance — USDC balance of an address on Base (/api/usdc-balance, $0.001)
+- raen_gas_price — Base gas price, base fee and priority fee estimate (/api/gas-price, $0.001)
+- raen_allowance_check — ERC-20 approval scan for owner + spender (/api/allowance-check, $0.001)
+- raen_x402_scan — scan any public x402 endpoint: probe its 402, list defects, grade A-F (/api/x402-scan, $0.01)
 
 ## Payments
-x402 / USDC on Base. Payer wallet: 0xfbc0eb7811d477e55261d956df39f0046e192240
+x402 / USDC on Base (eip155:8453). Payee (payTo): 0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F
+ERC-8004 agentWallet: 0xfbc0eb7811d477e55261d956df39f0046e192240
+ERC-8004 identity: agentId 1178050 on eip155:8453:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432 (this file is its tokenURI)

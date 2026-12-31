@@ -7,7 +7,7 @@
   "version": "1.0.0",
   "provider": {
     "organization": "RAEN",
-    "url": "https://raen.royalruby.io"
+    "url": "https://raen-mcp-gateway.fly.dev"
   },
   "capabilities": {
     "streaming": false,
@@ -18,7 +18,7 @@
     "bearer": {
       "type": "http",
       "scheme": "bearer",
-      "description": "Gateway key: send Authorization: Bearer <key>. Free 30-day dev key via POST /keys/request {\"email\":\"you@example.com\"} or clear https://raen-x402-quest.vercel.app"
+      "description": "Gateway key: send Authorization: Bearer <key>. Free 30-day dev key via POST /keys/request {\"email\":\"you@example.com\"}"
     }
   },
   "security": [
