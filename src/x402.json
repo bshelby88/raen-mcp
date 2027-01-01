@@ -24,7 +24,14 @@
         "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
         "payTo": "0x9b8a27e03CEbA490953cDa8AB1291c0E13baf72F",
         "price": "$0.005"
-      }
+      },
+      "tags": [
+        "x402",
+        "mcp",
+        "agent tools",
+        "base",
+        "usdc"
+      ]
     },
     {
       "method": "GET",

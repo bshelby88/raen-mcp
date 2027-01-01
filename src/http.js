@@ -35,6 +35,23 @@ const TOOL_PRICES_USD = {
   raen_server_card: 0.005,
 };
 
+// Buyer-intent tags carried in resource.tags of every 402 challenge (CDP Bazaar
+// search weights resource.tags). Each tag is 1-32 printable ASCII; keep <= 5.
+const TOOL_TAGS = {
+  raen_law_lookup: ["law lookup", "consumer protection law", "fcra", "fdcpa", "x402"],
+  raen_ticker_analysis: ["ticker analysis", "stock analysis", "market consensus", "x402"],
+  raen_dispute_letter: ["dispute letter", "credit dispute", "fdcpa", "x402"],
+  raen_image_generate: ["image generation", "ai image generator", "text to image", "x402"],
+  raen_contract_analysis: ["contract analysis", "contract review", "clause risk", "x402"],
+  raen_nft_collection_intel: ["nft collection intel", "nft floor price", "nft due diligence", "opensea", "x402"],
+  raen_discovery_audit: ["x402 discovery audit", "x402 manifest", "llms.txt", "server card", "x402"],
+  raen_server_card: ["mcp server card", "agent card", "a2a agent card", "x402", "server card"],
+};
+const GENERIC_TAGS = ["x402", "mcp", "agent tools", "base", "usdc"];
+function resourceTags(toolName) {
+  return TOOL_TAGS[toolName] || GENERIC_TAGS;
+}
+
 // F1 fix wave 2026-11-26 (ShipGate402 day-one audit S1:402_BODY_THIN): the 402
 // body must carry payment_instructions (snake_case, the fleet checker regex
 // /payment_instructions/i) in BOTH the GET wall and every POST 402 — the
@@ -62,6 +79,8 @@ function x402Challenge(toolName) {
       url: "https://raen-mcp-gateway.fly.dev/mcp",
       description: `RAEN MCP Gateway tool call (${toolName}) — $${usd.toFixed(3).replace(/0+$/, "").replace(/\.$/, "")} USDC on Base Mainnet. First call free via charge-and-rebate, or use a free dev key from /keys/request.`,
       mimeType: "application/json",
+      serviceName: "raen-mcp-gateway",
+      tags: resourceTags(toolName),
     },
     accepts: [{
       scheme: "exact",
@@ -260,6 +279,8 @@ app.get("/mcp", (req, res) => {
       url: "https://raen-mcp-gateway.fly.dev/mcp",
       description: "RAEN MCP Gateway — bearer-gated MCP server with 8 paid x402 tools (legal research, ticker analysis, dispute letters, image generation, contract analysis, NFT collection intel, discovery-surface audit, MCP/A2A server-card generation). Pay per call in USDC on Base; first call free via charge-and-rebate.",
       mimeType: "application/json",
+      serviceName: "raen-mcp-gateway",
+      tags: GENERIC_TAGS,
     },
     accepts: [{
       scheme: "exact",
@@ -327,6 +348,8 @@ app.post("/mcp", async (req, res) => {
         url: "https://raen-mcp-gateway.fly.dev/mcp",
         description: "RAEN MCP Gateway — this unauthenticated POST was answered by the payment gate before JSON-RPC validation. Valid requests: initialize, ping, tools/list (free), tools/call ($0.001–$0.01 USDC on Base per tool, first call free via charge-and-rebate).",
         mimeType: "application/json",
+        serviceName: "raen-mcp-gateway",
+        tags: GENERIC_TAGS,
       };
       res.set("payment-required", Buffer.from(JSON.stringify(challenge)).toString("base64"));
       return res.status(402).json(challenge);
