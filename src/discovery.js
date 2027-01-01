@@ -5,7 +5,11 @@
 import { assertPublicUrl } from './discovery-ssrf.js';
 
 const TIMEOUT_MS = 8000;
-const MAX_BYTES = 65536;
+// 512 KB: a /.well-known/x402.json manifest that carries the bazaar info+schema
+// for every paid route can exceed 64 KB (raen-tool-worker's is ~114 KB across 18
+// resources). A 64 KB cap truncated the manifest, JSON.parse failed, and the audit
+// falsely reported X402_MANIFEST_MISSING (mandatory fail) for a healthy origin.
+const MAX_BYTES = 524288;
 const UA = 'raen-discovery-audit/1.0 (+https://raen-mcp-gateway.fly.dev/llms.txt)';
 const SPEC = 'raen.discovery-audit/v1';
 
@@ -30,10 +34,11 @@ function badInput(code, message) {
 }
 
 async function readCapped(res, cap = MAX_BYTES) {
-  if (!res.body) return '';
+  if (!res.body) return { text: '', truncated: false };
   const reader = res.body.getReader();
   const chunks = [];
   let total = 0;
+  let truncated = false;
   try {
     while (true) {
       const { done, value } = await reader.read();
@@ -41,13 +46,14 @@ async function readCapped(res, cap = MAX_BYTES) {
       const buf = Buffer.from(value);
       chunks.push(buf);
       total += buf.length;
-      if (total >= cap) {
+      if (total > cap) {
+        truncated = true;
         try { await reader.cancel(); } catch { /* ignore */ }
         break;
       }
     }
   } catch { /* keep what was read */ }
-  return Buffer.concat(chunks).subarray(0, cap).toString('utf8');
+  return { text: Buffer.concat(chunks).subarray(0, cap).toString('utf8'), truncated };
 }
 
 async function probe(url, accept = 'application/json, text/plain, */*') {
@@ -63,13 +69,15 @@ async function probe(url, accept = 'application/json, text/plain, */*') {
       headers: { 'user-agent': UA, accept },
     });
     const isRedirect = res.status >= 300 && res.status < 400;
-    const body = isRedirect ? '' : await readCapped(res);
+    const read = isRedirect ? { text: '', truncated: false } : await readCapped(res);
+    const body = read.text;
     return {
       url,
       status: res.status,
       ok: res.status >= 200 && res.status < 300,
       content_type: res.headers.get('content-type') || null,
       bytes: Buffer.byteLength(body),
+      truncated: read.truncated,
       latency_ms: Date.now() - t0,
       final_url: res.url || url,
       redirect_not_followed: isRedirect
@@ -194,7 +202,9 @@ async function probeSurface(origin, spec, expect) {
   if (expect === 'json') {
     const parsed = parseJson(found.body);
     if (!parsed.ok) {
-      surface.error = 'HTTP 200 but body is not valid JSON';
+      surface.error = found.truncated
+        ? `HTTP 200 but body exceeds the ${MAX_BYTES}-byte probe limit (truncated, not valid JSON)`
+        : 'HTTP 200 but body is not valid JSON';
       return { surface, json: null, body };
     }
     json = parsed.value;
