@@ -1,32 +1,48 @@
 name: Deploy gateway to Fly
 on:
+  # Runs only AFTER build-image has finished, so the image for this commit
+  # already exists in GHCR. The old `push` trigger raced build-image: deploy
+  # pulled ghcr:latest while it still pointed at the PREVIOUS commit and
+  # silently shipped the old code (observed 2026-12-30: merge of PR #7
+  # deployed the Dec 27 image, reverting ARC-112/113 + telemetry).
+  workflow_run:
+    workflows: ["build-image"]
+    types: [completed]
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["src/**", "fly.toml", "Dockerfile", ".github/workflows/deploy.yml", ".github/workflows/image.yml"]
+concurrency:
+  group: deploy-gateway-fly
+  cancel-in-progress: false
 jobs:
   deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      # GitHub-generated commit SHA (40 hex), never user input.
+      TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # SHA from the workflow_run event (trusted, hex-only), not a free-form ref.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: superfly/flyctl-actions/setup-flyctl@master
       # Remote builder (flyctl deploy --remote-only) fails to push to
       # registry.fly.io from the builder machine; instead copy the GHCR image
-      # built by image.yml into the Fly registry from this runner, then deploy it.
+      # built by build-image.yml into the Fly registry from this runner, then deploy it.
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - run: docker pull ghcr.io/bshelby88/raen-mcp:latest
+      - name: Pull the image built for this exact commit
+        run: docker pull ghcr.io/bshelby88/raen-mcp:${TARGET_SHA}
       - run: flyctl auth docker
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       - name: Push image to Fly registry
         run: |
-          docker tag ghcr.io/bshelby88/raen-mcp:latest registry.fly.io/raen-mcp-gateway:deploy-${GITHUB_SHA::7}
-          docker push registry.fly.io/raen-mcp-gateway:deploy-${GITHUB_SHA::7}
+          docker tag ghcr.io/bshelby88/raen-mcp:${TARGET_SHA} registry.fly.io/raen-mcp-gateway:deploy-${TARGET_SHA::7}
+          docker push registry.fly.io/raen-mcp-gateway:deploy-${TARGET_SHA::7}
       - name: Deploy image
-        run: flyctl deploy --image registry.fly.io/raen-mcp-gateway:deploy-${GITHUB_SHA::7} --now -a raen-mcp-gateway
+        run: flyctl deploy --image registry.fly.io/raen-mcp-gateway:deploy-${TARGET_SHA::7} --now -a raen-mcp-gateway
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
