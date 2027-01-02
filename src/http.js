@@ -3,10 +3,23 @@
 // Auth: Authorization: Bearer <MCP_GATEWAY_KEY>  (required when MCP_GATEWAY_KEY is set — it always should be,
 //       because every tool call SPENDS the payer wallet's USDC).
 import express from "express";
+import { createRequire } from "node:module";
 import { TOOLS } from "./tools.js";
 import { registerKeyRoutes, isValidGatewayKey } from "./keys.js";
 import { settleToolPayment } from "./settle.js";
+import { maybeRebateFirstCall } from "./rebate.js";
 import { validateToolArgs, shouldSettle } from "./paid-call-policy.js";
+
+const require = createRequire(import.meta.url);
+// Fleet settlement telemetry (same drop-in middleware the other x402 walls use).
+// Before 2026-12-30 the gateway emitted NOTHING to settlement-collector, so paid
+// gateway calls were invisible in the sales ledger and /stats.
+const settlementTelemetry = require("./settlement-telemetry.cjs");
+// TIFF-AGENT-ESCALATE-01 (2026-11-17): machine-readable commercial terms +
+// human handoff. Free routes — never gated by the /mcp paywall.
+// ESM-safe CJS interop: this file is an ES module (package.json type:module);
+// bare `require` throws at import time and crash-loops the machine.
+const ESCALATE = require("./escalate-contract.cjs");
 
 const TOOL_NAMES = TOOLS.map((t) => t.name);
 const PROTOCOL_VERSION = "2025-03-26";
@@ -18,7 +31,26 @@ const TOOL_PRICES_USD = {
   raen_image_generate: 0.01,
   raen_contract_analysis: 0.005,
   raen_nft_collection_intel: 0.005,
+  raen_discovery_audit: 0.01,
+  raen_server_card: 0.005,
 };
+
+// Buyer-intent tags carried in resource.tags of every 402 challenge (CDP Bazaar
+// search weights resource.tags). Each tag is 1-32 printable ASCII; keep <= 5.
+const TOOL_TAGS = {
+  raen_law_lookup: ["law lookup", "consumer protection law", "fcra", "fdcpa", "x402"],
+  raen_ticker_analysis: ["ticker analysis", "stock analysis", "market consensus", "x402"],
+  raen_dispute_letter: ["dispute letter", "credit dispute", "fdcpa", "x402"],
+  raen_image_generate: ["image generation", "ai image generator", "text to image", "x402"],
+  raen_contract_analysis: ["contract analysis", "contract review", "clause risk", "x402"],
+  raen_nft_collection_intel: ["nft collection intel", "nft floor price", "nft due diligence", "opensea", "x402"],
+  raen_discovery_audit: ["x402 discovery audit", "x402 manifest", "llms.txt", "server card", "x402"],
+  raen_server_card: ["mcp server card", "agent card", "a2a agent card", "x402", "server card"],
+};
+const GENERIC_TAGS = ["x402", "mcp", "agent tools", "base", "usdc"];
+function resourceTags(toolName) {
+  return TOOL_TAGS[toolName] || GENERIC_TAGS;
+}
 
 // F1 fix wave 2026-11-26 (ShipGate402 day-one audit S1:402_BODY_THIN): the 402
 // body must carry payment_instructions (snake_case, the fleet checker regex
@@ -37,6 +69,113 @@ function withPaymentInstructions(challenge) {
   return challenge;
 }
 
+// Example tools/call arguments for the CDP Bazaar discovery declaration, keyed by tool name.
+// Unknown names (incl. the "unpaid-request" gate sentinel) fall back to raen_law_lookup.
+const TOOL_EXAMPLE_ARGS = {
+  raen_law_lookup: { topic: "Delaware LLC formation" },
+  raen_ticker_analysis: { ticker: "NVDA" },
+  raen_dispute_letter: { creditor: "Example Bank", reason: "Debt is not mine / inaccurate reporting" },
+  raen_image_generate: { prompt: "Minimalist lighthouse logo, flat vector style" },
+  raen_contract_analysis: {
+    text: "The Vendor may terminate this Agreement at any time without notice. All work product shall become the exclusive property of the Vendor.",
+  },
+  raen_nft_collection_intel: { slug: "pudgypenguins" },
+  raen_discovery_audit: { url: "https://seller.example" },
+  raen_server_card: { url: "https://seller.example", name: "Seller x402" },
+};
+
+// Bazaar discovery extension for a POST /mcp JSON-RPC body (body-style).
+// The example body names the requested tool so the advertised example matches the SKU.
+function bazaarPostExtension(toolName) {
+  const exampleTool = TOOL_EXAMPLE_ARGS[toolName] ? toolName : "raen_law_lookup";
+  const usd = TOOL_PRICES_USD[toolName] ?? 0.005;
+  const price = `$${usd.toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}`;
+  return {
+    info: {
+      input: {
+        type: "http",
+        method: "POST",
+        bodyType: "json",
+        body: {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: exampleTool, arguments: TOOL_EXAMPLE_ARGS[exampleTool] },
+        },
+      },
+      output: {
+        type: "json",
+        example: { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: `[${exampleTool} · ${price} x402 paid · live] ...` }] } },
+      },
+    },
+    schema: {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      type: "object",
+      properties: {
+        input: {
+          type: "object",
+          properties: {
+            type: { type: "string", const: "http" },
+            method: { type: "string", enum: ["POST"] },
+            bodyType: { type: "string", enum: ["json"] },
+            body: { type: "object", description: "MCP JSON-RPC 2.0 tools/call body" },
+          },
+          required: ["type", "method", "bodyType", "body"],
+          additionalProperties: false,
+        },
+        output: {
+          type: "object",
+          properties: { type: { type: "string" }, example: { type: "object" } },
+          required: ["type"],
+        },
+      },
+      required: ["input"],
+    },
+  };
+}
+
+// Bazaar discovery extension for the GET /mcp discovery wall (query-style, no body).
+// A body-style declaration on a GET challenge fails CDP validate with
+// `bazaar.info.input.method.matches_request: Endpoint declares method POST but was probed with GET`
+// because declareDiscoveryExtension forces info.input.method=POST whenever bodyType is present.
+function bazaarGetExtension() {
+  return {
+    info: {
+      input: { type: "http", method: "GET", queryParams: {} },
+      output: {
+        type: "json",
+        example: {
+          x402Version: 2,
+          error: "Payment required",
+          resource: { url: "https://raen-mcp-gateway.fly.dev/mcp", serviceName: "raen-mcp-gateway" },
+        },
+      },
+    },
+    schema: {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      type: "object",
+      properties: {
+        input: {
+          type: "object",
+          properties: {
+            type: { type: "string", const: "http" },
+            method: { type: "string", enum: ["GET"] },
+            queryParams: { type: "object", properties: {}, additionalProperties: false },
+          },
+          required: ["type", "method"],
+          additionalProperties: false,
+        },
+        output: {
+          type: "object",
+          properties: { type: { type: "string" }, example: { type: "object" } },
+          required: ["type"],
+        },
+      },
+      required: ["input"],
+    },
+  };
+}
+
 // Canonical x402 v2 challenge (mirrors GET /mcp wall). Amount matches the requested tool.
 function x402Challenge(toolName) {
   const usd = TOOL_PRICES_USD[toolName] ?? 0.005;
@@ -47,6 +186,8 @@ function x402Challenge(toolName) {
       url: "https://raen-mcp-gateway.fly.dev/mcp",
       description: `RAEN MCP Gateway tool call (${toolName}) — $${usd.toFixed(3).replace(/0+$/, "").replace(/\.$/, "")} USDC on Base Mainnet. First call free via charge-and-rebate, or use a free dev key from /keys/request.`,
       mimeType: "application/json",
+      serviceName: "raen-mcp-gateway",
+      tags: resourceTags(toolName),
     },
     accepts: [{
       scheme: "exact",
@@ -58,35 +199,7 @@ function x402Challenge(toolName) {
       extra: { name: "USD Coin", version: "2" },
     }],
     extensions: {
-      bazaar: {
-        info: {
-          input: { type: "http", method: "POST", bodyType: "json", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "raen_law_lookup", arguments: { topic: "Delaware LLC formation" } } } },
-          output: { type: "json", example: { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: "[raen law-lookup · $0.005 x402 paid · live] ..." }] } } },
-        },
-        schema: {
-          $schema: "https://json-schema.org/draft/2020-12/schema",
-          type: "object",
-          properties: {
-            input: {
-              type: "object",
-              properties: {
-                type: { type: "string", const: "http" },
-                method: { type: "string", enum: ["POST"] },
-                bodyType: { type: "string", enum: ["json"] },
-                body: { type: "object", description: "MCP JSON-RPC 2.0 tools/call body" },
-              },
-              required: ["type", "method", "bodyType", "body"],
-              additionalProperties: false,
-            },
-            output: {
-              type: "object",
-              properties: { type: { type: "string" }, example: { type: "object" } },
-              required: ["type"],
-            },
-          },
-          required: ["input"],
-        },
-      },
+      bazaar: bazaarPostExtension(toolName),
     },
   });
 }
@@ -109,6 +222,17 @@ function toolDefs() {
 
 const app = express();
 app.use(express.json({ limit: "2mb" }));
+// Settlement telemetry: every challenge / settled / failed / free request on
+// /mcp is posted to settlement-collector (X402_COLLECTOR_URL + X402_COLLECTOR_KEY
+// are Fly secrets on this app). Mounted after express.json so the price can be
+// resolved from the tool name; never blocks or alters a response.
+app.use(settlementTelemetry({
+  service: "raen-mcp-gateway",
+  priceMap: (req) => {
+    const name = req.body && req.body.params && req.body.params.name;
+    return name ? TOOL_PRICES_USD[name] ?? null : null;
+  },
+}));
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "raen-mcp-gateway", tools: TOOL_NAMES }));
 
@@ -130,18 +254,15 @@ app.get("/.well-known/x402.json", sendDoc("x402.json", "application/json"));
 // the registry verifier expects https://<origin>/.well-known/ai-tool/<slug>.json
 app.get(["/.well-known/ai-tool/raen-mcp-gateway.json", "/.well-known/ai-tool/raen-mcp-gateway"], sendDoc("ai-tool-raen-mcp-gateway.json", "application/json"));
 app.get("/pricing.md", sendDoc("pricing.md", "text/markdown; charset=utf-8"));
+app.get("/icon.svg", sendDoc("icon.svg", "image/svg+xml"));
 app.get("/.well-known/x402", sendDoc("openapi.json", "application/json"));
 app.get("/.well-known/agent-registration.json", sendDoc("agent-registration.json", "application/json"));
 // A2A Protocol AgentCard (A2A discovery spec) — distinct from the ERC-8004 registration above.
-app.get("/.well-known/agent.json", sendDoc("agent-card.json", "application/json"));
+app.get(["/.well-known/agent-card.json", "/.well-known/agent.json"], sendDoc("agent-card.json", "application/json"));
+// MCP server card (MCP discovery convention) + sample paid responses (x402-discovery-surface skill).
+app.get("/.well-known/mcp/server-card.json", sendDoc("mcp-server-card.json", "application/json"));
+app.get(["/sample", "/sample.json"], sendDoc("sample.json", "application/json"));
 
-// TIFF-AGENT-ESCALATE-01 (2026-11-17): machine-readable commercial terms +
-// human handoff. Free routes — never gated by the /mcp paywall.
-// ESM-safe CJS interop: this file is an ES module (package.json type:module);
-// bare `require` throws at import time and crash-loops the machine.
-import { createRequire } from "module";
-const nodeRequire = createRequire(import.meta.url);
-const ESCALATE = nodeRequire("./escalate-contract.cjs");
 app.get("/terms.json", (_req, res) => res.json(ESCALATE.terms));
 app.get(["/human", "/human.json"], (_req, res) => res.json(ESCALATE.human));
 
@@ -163,14 +284,17 @@ app.use((req, res, next) => {
     openapi: "/openapi.json",
     llms_txt: "/llms.txt",
     pricing: "/pricing.md",
+    sample: "/sample",
+    mcp_server_card: "/.well-known/mcp/server-card.json",
+    agent_card: "/.well-known/agent-card.json",
     health: "/health",
     endpoints: [
-      { path: "/mcp", method: "POST", price: "$0.001–$0.01 USDC per tools/call (law lookup / contract analysis / NFT collection intel $0.005, ticker $0.001, dispute letter / image $0.01)", protocol: "x402 v2 exact, USDC on Base (eip155:8453)", payTo: "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F", free_methods: ["initialize", "ping", "tools/list"] },
+      { path: "/mcp", method: "POST", price: "$0.001–$0.01 USDC per tools/call (law lookup / contract analysis / NFT collection intel / server card $0.005, ticker $0.001, dispute letter / image / discovery audit $0.01)", protocol: "x402 v2 exact, USDC on Base (eip155:8453)", payTo: "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F", free_methods: ["initialize", "ping", "tools/list"] },
       { path: "/mcp", method: "GET", price: "free", description: "Canonical x402 v2 discovery challenge (402)" },
     ],
     payment: { scheme: "exact", network: "eip155:8453", asset: "USDC (Base)", payTo: "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F" },
     recovery: "https://settlement-collector.fly.dev/storefront/claims",
-    docs: "https://raen-api-docs.vercel.app/",
+    docs: "https://raen-mcp-gateway.fly.dev/openapi.json",
   });
 });
 
@@ -182,7 +306,7 @@ app.get("/", (_req, res) => {
 <body style="font-family:system-ui;background:#0d1117;color:#e6edf3;max-width:640px;margin:3rem auto;padding:0 1rem">
 <h1>RAEN MCP Gateway</h1>
 <p>Bearer-gated MCP server exposing RAEN's paid x402 services on Base Mainnet (USDC, pay per call $0.001–$0.01).</p>
-<p><b>Connect:</b> POST JSON-RPC to <code>/mcp</code> with <code>Authorization: Bearer &lt;key&gt;</code>. Tools: raen_law_lookup, raen_ticker_analysis, raen_dispute_letter, raen_image_generate, raen_contract_analysis, raen_nft_collection_intel.</p>
+<p><b>Connect:</b> POST JSON-RPC to <code>/mcp</code> with <code>Authorization: Bearer &lt;key&gt;</code>. Tools: raen_law_lookup, raen_ticker_analysis, raen_dispute_letter, raen_image_generate, raen_contract_analysis, raen_nft_collection_intel, raen_discovery_audit, raen_server_card.</p>
 <ul>
 <li><a style="color:#58a6ff" href="https://github.com/bshelby88/raen-agent-kit">RAEN Agent Kit</a> — LangChain/LangGraph + CrewAI templates</li>
 <li><a style="color:#58a6ff" href="https://github.com/bshelby88/x402-cookbook">x402 Integration Cookbook</a> — copy-paste client recipes</li>
@@ -190,14 +314,11 @@ app.get("/", (_req, res) => {
 <li><a style="color:#58a6ff" href="https://bshelby88.github.io/x402-scorecard/">x402 Launch Readiness Scorecard</a> — is your paid API agent-ready? 60-second score</li>
 <li><a style="color:#58a6ff" href="https://bshelby88.github.io/raen-payback-calculator/">x402 Payback Calculator</a> — pay-per-call vs flat SaaS, side by side</li>
 <li><a style="color:#58a6ff" href="https://x402-playground.fly.dev/">x402 Live Playground</a> — watch a real 402 challenge decoded live, no wallet needed</li>
-<li><a style="color:#58a6ff" href="https://x402-decoder.vercel.app">x402 Challenge Decoder</a> — paste a payment-required header, get decoded accepts[] JSON</li>
 <li><a style="color:#58a6ff" href="https://bshelby88.github.io/x402-paywall-generator/">x402 Paywall Code Generator</a> — copy-paste 402 middleware (Express / Hono / FastAPI) on Base USDC</li>
-<li><a style="color:#58a6ff" href="https://bshelby88.github.io/raen-postman/">Run in Postman</a> — one-click collection for all 12 services; unpaid requests fetch a live 402 free</li>
-<li><a style="color:#58a6ff" href="https://bshelby88.github.io/raen-live-badges/">Live Badges</a> — embeddable per-service price badges ($0.01–$5.00)</li>
-<li><a style="color:#58a6ff" href="https://raen-udap-explorer.vercel.app">State UDAP Explorer</a> — plain-English guide to the 10 most-cited state UDAP statutes</li>
-<li><a style="color:#58a6ff" href="https://raen-referral.vercel.app">Referral Bounty</a> — $1 USDC for a working integration referral</li>
-<li><a style="color:#58a6ff" href="/.well-known/agent.json">A2A Agent Card</a> · <a style="color:#58a6ff" href="/.well-known/agent-registration.json">ERC-8004 registration</a></li>
-<li><a style="color:#58a6ff" href="https://raen.royalruby.io">RAEN Blog</a> · <a style="color:#58a6ff" href="/health">health</a></li>
+<li><a style="color:#58a6ff" href="https://bshelby88.github.io/raen-postman/">Run in Postman</a> — one-click collection for all 6 tools; unpaid requests fetch a live 402 free</li>
+<li><a style="color:#58a6ff" href="https://bshelby88.github.io/raen-live-badges/">Live Badges</a> — embeddable per-service price badges ($0.001–$5.00)</li>
+<li><a style="color:#58a6ff" href="/.well-known/agent-card.json">A2A Agent Card</a> · <a style="color:#58a6ff" href="/.well-known/mcp/server-card.json">MCP Server Card</a> · <a style="color:#58a6ff" href="/.well-known/agent-registration.json">ERC-8004 registration</a></li>
+<li><a style="color:#58a6ff" href="https://raen-blog-x402.fly.dev/">RAEN Blog</a> · <a style="color:#58a6ff" href="/health">health</a></li>
 </ul>
 <p>Free 30-day dev key, self-serve: POST <code>/keys/request</code> with <code>{"email":"you@example.com"}</code> and click the link we email you. Registry: io.github.bshelby88/raen-mcp. Sales ledger: <a style="color:#58a6ff" href="https://settlement-collector.fly.dev/ledger">settlement-collector.fly.dev/ledger</a>.</p>
 </body></html>`);
@@ -235,8 +356,10 @@ app.get("/mcp", (req, res) => {
     error: "Payment required",
     resource: {
       url: "https://raen-mcp-gateway.fly.dev/mcp",
-      description: "RAEN MCP Gateway — bearer-gated MCP server with 6 paid x402 tools (legal research, ticker analysis, dispute letters, image generation, contract analysis, NFT collection intel). Pay per call in USDC on Base; first call free via charge-and-rebate.",
+      description: "RAEN MCP Gateway — bearer-gated MCP server with 8 paid x402 tools (legal research, ticker analysis, dispute letters, image generation, contract analysis, NFT collection intel, discovery-surface audit, MCP/A2A server-card generation). Pay per call in USDC on Base; first call free via charge-and-rebate.",
       mimeType: "application/json",
+      serviceName: "raen-mcp-gateway",
+      tags: GENERIC_TAGS,
     },
     accepts: [{
       scheme: "exact",
@@ -248,35 +371,7 @@ app.get("/mcp", (req, res) => {
       extra: { name: "USD Coin", version: "2" },
     }],
     extensions: {
-      bazaar: {
-        info: {
-          input: { type: "http", method: "POST", bodyType: "json", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "raen_law_lookup", arguments: { topic: "Delaware LLC formation" } } } },
-          output: { type: "json", example: { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: "[raen law-lookup · $0.005 x402 paid · live] ..." }] } } },
-        },
-        schema: {
-          $schema: "https://json-schema.org/draft/2020-12/schema",
-          type: "object",
-          properties: {
-            input: {
-              type: "object",
-              properties: {
-                type: { type: "string", const: "http" },
-                method: { type: "string", enum: ["POST"] },
-                bodyType: { type: "string", enum: ["json"] },
-                body: { type: "object", description: "MCP JSON-RPC 2.0 tools/call body" },
-              },
-              required: ["type", "method", "bodyType", "body"],
-              additionalProperties: false,
-            },
-            output: {
-              type: "object",
-              properties: { type: { type: "string" }, example: { type: "object" } },
-              required: ["type"],
-            },
-          },
-          required: ["input"],
-        },
-      },
+      bazaar: bazaarGetExtension(),
     },
   };
   withPaymentInstructions(challenge);
@@ -304,6 +399,8 @@ app.post("/mcp", async (req, res) => {
         url: "https://raen-mcp-gateway.fly.dev/mcp",
         description: "RAEN MCP Gateway — this unauthenticated POST was answered by the payment gate before JSON-RPC validation. Valid requests: initialize, ping, tools/list (free), tools/call ($0.001–$0.01 USDC on Base per tool, first call free via charge-and-rebate).",
         mimeType: "application/json",
+        serviceName: "raen-mcp-gateway",
+        tags: GENERIC_TAGS,
       };
       res.set("payment-required", Buffer.from(JSON.stringify(challenge)).toString("base64"));
       return res.status(402).json(challenge);
@@ -338,11 +435,13 @@ app.post("/mcp", async (req, res) => {
       result = {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: { tools: {} },
-        serverInfo: {
-          name: "raen-mcp",
-          version: "1.0.0",
-          instructions: "RAEN paid x402 services. Each tool call spends USDC on Base via the x402 protocol; prices are listed per tool. New wallets get their first call free (charge-and-rebate, net $0). Earn a free gateway dev key by clearing https://raen-x402-quest.vercel.app (x402 Dev Quest).",
-        },
+        serverInfo: { name: "raen-mcp", version: "1.0.0" },
+        // MCP spec: `instructions` is a top-level InitializeResult field (it was
+        // nested inside serverInfo, where standard clients ignore it).
+        // TRUTH: the x402 Dev Quest URL is DEPLOYMENT_DISABLED on Vercel (402) —
+        // point at the working self-serve dev-key endpoint instead.
+        instructions:
+          'RAEN paid x402 services. Each tool call spends USDC on Base via the x402 protocol; prices are listed per tool. New wallets get their first call free (charge-and-rebate, net $0). Free 30-day dev key: POST /keys/request with {"email":"you@example.com"}.',
       };
       break;
     case "ping":
@@ -386,6 +485,19 @@ app.post("/mcp", async (req, res) => {
     }
     res.set("payment-response", Buffer.from(JSON.stringify(settle.receipt)).toString("base64"));
     if (settle.tx) console.log(`[mcp] ${toolName} unlocked by settlement tx=${settle.tx}`);
+    // ARC-112 free-first-call: refund the first settled call from a wallet. Bounded
+    // wait (8s) so the rebate request is actually sent before the response returns and
+    // the machine can suspend; a failure never blocks or fails the buyer's call.
+    const payer = settle.payer || (settle.receipt && settle.receipt.payer) || null;
+    if (payer) {
+      const rebate = await Promise.race([
+        maybeRebateFirstCall({ payer, amountUsd: usd, settleTx: settle.tx || null, toolName }),
+        new Promise((r) => setTimeout(() => r({ ok: false, skipped: "timeout" }), 8000)),
+      ]);
+      if (!rebate.ok && rebate.skipped && rebate.skipped !== "disabled") {
+        console.log(`[REBATE] skipped for ${payer}: ${rebate.skipped}`);
+      }
+    }
   }
   res.json({ jsonrpc: "2.0", id: body.id, result });
   } catch (err) {

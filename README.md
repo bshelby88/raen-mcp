@@ -5,7 +5,7 @@
 Live gateway (streamable HTTP): `https://raen-mcp-gateway.fly.dev/mcp`
 Auth: `Authorization: Bearer <MCP_GATEWAY_KEY>` (gateway key required — tool calls spend real USDC).
 
-> **New to RAEN?** New wallets get their **first call free** (charge-and-rebate, net $0). Want a free gateway dev key? Clear the [**x402 Dev Quest**](https://raen-x402-quest.vercel.app) — decode a live 402, read the price, settle a real $0.01 payment on Base, redeem the claim code at [raen-bounties](https://github.com/bshelby88/raen-bounties).
+> **New to RAEN?** New wallets get their **first call free** (charge-and-rebate, net $0). Want a free gateway dev key? POST `{"email":"you@example.com"}` to `https://raen-mcp-gateway.fly.dev/keys/request` and click the link we email you (30-day key).
 
 ## Paid but got nothing? The claims desk
 
@@ -38,6 +38,8 @@ Full walkthrough: [cookbook recipe 22](https://github.com/bshelby88/x402-cookboo
 | `raen_image_generate` | nanobanana | $0.01 | `{prompt, aspectRatio?}` — AI image, base64 PNG |
 | `raen_contract_analysis` | contract-eye | $0.005 | `{text, focus?}` — contract risk score + flagged clauses |
 | `raen_nft_collection_intel` | opensea-data | $0.005 | `{slug}` — OpenSea floor, volume, owners, contracts |
+| `raen_discovery_audit` | raen-mcp (local, SSRF-guarded) | $0.01 | `{url, ai_tool_slug?}` — grade a seller origin's x402 discovery surfaces A–F with findings + fix hints |
+| `raen_server_card` | raen-mcp (local, no network) | $0.005 | `{url, name, description?, tools?, version?}` — generate MCP server-card + A2A agent-card JSON |
 
 Prices above mirror `TOOL_PRICES_USD` in `src/http.js` (2026-12-25). The live 402 challenge is always the source of truth.
 
@@ -80,7 +82,7 @@ Tool handlers call `wrapFetchWithPayment(fetch, x402Client)` from `@x402/fetch` 
 ## Endpoints (live manifests)
 
 ## Repo family
-- Earn a free dev key: the [x402 Dev Quest](https://raen-x402-quest.vercel.app) — 3 live levels, verified on-chain.
+- Earn a free dev key: `POST https://raen-mcp-gateway.fly.dev/keys/request` with `{"email":"you@example.com"}` — 30-day key, verification link emailed.
 - Templates for agents: [raen-agent-kit](https://github.com/bshelby88/raen-agent-kit) — LangChain/LangGraph + CrewAI, plug into this gateway in minutes.
 - Integration recipes for every endpoint: the [x402-cookbook](https://github.com/bshelby88/x402-cookbook) — copy-paste curl/Python recipes for the 402-challenge flow, free-first-call charge-and-rebate, and gateway config.
 

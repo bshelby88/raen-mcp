@@ -168,13 +168,13 @@ async function integration() {
     passed += 1;
   }
 
-  // 4. tools/list still open and returns 6 tools
+  // 4. tools/list still open and returns 8 tools
   {
     const r = await postMcp({ jsonrpc: "2.0", id: 4, method: "tools/list", params: {} });
     const j = await r.json();
     assert.equal(r.status, 200);
-    assert.equal(j.result.tools.length, 6);
-    console.log("PASS integration: tools/list -> 200, 6 tools");
+    assert.equal(j.result.tools.length, 8);
+    console.log("PASS integration: tools/list -> 200, 8 tools");
     passed += 1;
   }
 }

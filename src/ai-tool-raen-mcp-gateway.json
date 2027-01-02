@@ -1,7 +1,7 @@
 {
   "type": "https://ercs.ethereum.org/ERCS/erc-8257#tool-manifest-v1",
   "name": "RAEN MCP Gateway",
-  "description": "One MCP endpoint, six paid RAEN tools (law lookup, ticker analysis, dispute letter, image generation, contract analysis, NFT collection intel). tools/list is free (call cap $0.01; exact per-tool price is in tools/list); tools/call settles USDC on Base via x402 exact/EIP-3009.",
+  "description": "One MCP endpoint, eight paid RAEN tools (law lookup, ticker analysis, dispute letter, image generation, contract analysis, NFT collection intel, discovery-surface audit, MCP/A2A server-card generation). tools/list is free (call cap $0.01; exact per-tool price is in tools/list); tools/call settles USDC on Base via x402 exact/EIP-3009.",
   "version": "1.0.0",
   "endpoint": "https://raen-mcp-gateway.fly.dev/mcp",
   "tags": [

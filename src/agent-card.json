@@ -1,13 +1,13 @@
 {
   "protocolVersion": "0.3.0",
   "name": "RAEN MCP Gateway",
-  "description": "RAEN's paid x402 services on Base Mainnet, served over one gateway. Six tools (law lookup, ticker analysis, dispute letter, image generation, contract analysis, NFT collection intel); every call settles in USDC via the x402 protocol. First call per wallet is free (charge-and-rebate, net $0). Prices below mirror src/http.js TOOL_PRICES_USD; live 402 challenges are the source of truth.",
+  "description": "RAEN's paid x402 services on Base Mainnet, served over one gateway. Eight tools (law lookup, ticker analysis, dispute letter, image generation, contract analysis, NFT collection intel, discovery-surface audit, MCP/A2A server-card generation); every call settles in USDC via the x402 protocol. First call per wallet is free (charge-and-rebate, net $0). Prices below mirror src/http.js TOOL_PRICES_USD; live 402 challenges are the source of truth.",
   "url": "https://raen-mcp-gateway.fly.dev/mcp",
   "preferredTransport": "JSONRPC",
   "version": "1.0.0",
   "provider": {
     "organization": "RAEN",
-    "url": "https://raen.royalruby.io"
+    "url": "https://raen-mcp-gateway.fly.dev"
   },
   "capabilities": {
     "streaming": false,
@@ -18,7 +18,7 @@
     "bearer": {
       "type": "http",
       "scheme": "bearer",
-      "description": "Gateway key: send Authorization: Bearer <key>. Free 30-day dev key via POST /keys/request {\"email\":\"you@example.com\"} or clear https://raen-x402-quest.vercel.app"
+      "description": "Gateway key: send Authorization: Bearer <key>. Free 30-day dev key via POST /keys/request {\"email\":\"you@example.com\"}"
     }
   },
   "security": [
@@ -62,6 +62,18 @@
       "name": "NFT Collection Intel",
       "description": "Due-diligence snapshot for an NFT collection from OpenSea: floor price, all-time and 1d/7d/30d volume, owners, sales, collection verification status, category and contract addresses. Price: $0.005 USDC per call (x402, Base).",
       "tags": ["nft", "opensea", "intel"]
+    },
+    {
+      "id": "raen_discovery_audit",
+      "name": "Discovery-Surface Audit",
+      "description": "Audit a public seller origin for x402 machine-discovery surfaces (/.well-known/x402.json, /llms.txt, /pricing.md, /sample, /openapi.json, /.well-known/mcp/server-card.json, /.well-known/agent-card.json, /.well-known/ai-tool/<slug>.json, root JSON handshake). Returns per-surface pass/fail, grade A-F, findings and fix hints. Price: $0.01 USDC per call (x402, Base).",
+      "tags": ["x402", "discovery", "audit", "agent-discovery"]
+    },
+    {
+      "id": "raen_server_card",
+      "name": "MCP Server Card + A2A Agent Card Generator",
+      "description": "Generate ready-to-serve /.well-known/mcp/server-card.json and /.well-known/agent-card.json JSON documents for an x402 seller origin from url, name and optional tools. Price: $0.005 USDC per call (x402, Base).",
+      "tags": ["x402", "mcp", "a2a", "agent-card"]
     }
   ],
   "supportsAuthenticatedExtendedCard": false

@@ -73,6 +73,9 @@ export async function settleToolPayment(rawHeader, toolName, usdPrice) {
   // On-chain guard on the SIGNED EIP-3009 authorization (defense in depth — the
   // signature covers from/to/value, so this cannot be forged by header edits).
   const auth = payload.payload?.authorization || payload.authorization || null;
+  // Payer wallet for the free-first-call rebate (ARC-112): prefer the facilitator's
+  // settled payer, fall back to the signed authorization's `from`.
+  const payerFromPayload = auth && auth.from ? String(auth.from).toLowerCase() : null;
   if (auth) {
     if (String(auth.to || "").toLowerCase() !== PAY_TO.toLowerCase()) {
       return { ok: false, kind: "payto_mismatch", detail: `signed authorization pays ${auth.to}, not the RAEN treasury` };
@@ -163,6 +166,7 @@ export async function settleToolPayment(rawHeader, toolName, usdPrice) {
     return {
       ok: true,
       tx,
+      payer: s.payer || payerFromPayload || null,
       receipt: { success: true, transaction: tx, network: s.network || NETWORK, payer: s.payer || null },
     };
   }
@@ -205,5 +209,11 @@ async function deliverPreSettled(rawHeader, toolName, usdPrice, auth) {
     if (oldest) deliveredPreSettled.delete(oldest[0]);
   }
   console.log(`[x402] ${toolName}: authorization already settled upstream — delivering (pre-settled flow)`);
-  return { ok: true, tx: null, alreadySettled: true, receipt: { success: true, transaction: null, note: "already_settled" } };
+  return {
+    ok: true,
+    tx: null,
+    alreadySettled: true,
+    payer: String(auth.from).toLowerCase(),
+    receipt: { success: true, transaction: null, note: "already_settled" },
+  };
 }

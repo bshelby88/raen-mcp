@@ -1,0 +1,65 @@
+{
+  "name": "raen-mcp-gateway",
+  "version": "1.1.0",
+  "description": "RAEN MCP Gateway: eight paid x402 tools on Base (USDC) over one MCP streamable-HTTP endpoint — law lookup, ticker analysis, dispute letter, image generation, contract analysis, NFT collection intel, discovery-surface audit and MCP/A2A server-card generation.",
+  "websiteUrl": "https://raen-mcp-gateway.fly.dev",
+  "server": {
+    "name": "raen-mcp-gateway",
+    "version": "1.1.0",
+    "title": "RAEN MCP Gateway"
+  },
+  "remotes": [
+    { "type": "streamable-http", "url": "https://raen-mcp-gateway.fly.dev/mcp" }
+  ],
+  "capabilities": { "tools": {} },
+  "tools": [
+    {
+      "name": "raen_law_lookup",
+      "title": "RAEN Law Lookup (FCRA/FDCPA/TILA/UDAP)",
+      "description": "Look up US consumer-protection law citations (FCRA, FDCPA, TILA, state UDAP) on a topic. Returns formal citations, plain-English summaries, reporting timelines, and statutes of limitations. Information only, not legal advice. $0.005 USDC (x402, Base)."
+    },
+    {
+      "name": "raen_ticker_analysis",
+      "title": "RAEN Ticker Consensus Demo",
+      "description": "Request a synthetic ticker market-consensus demo (TradingAgents payload). No live market data; not financial advice. $0.001 USDC (x402, Base)."
+    },
+    {
+      "name": "raen_dispute_letter",
+      "title": "RAEN Dispute Letter",
+      "description": "Generate an FCRA-compliant credit dispute letter plus an SVG certificate of dispute (Dispute-Forge). $0.01 USDC (x402, Base)."
+    },
+    {
+      "name": "raen_image_generate",
+      "title": "RAEN Image Generation",
+      "description": "Generate an AI image from a text prompt (Gemini upstream). Returns base64 PNG metadata/JSON. $0.01 USDC (x402, Base)."
+    },
+    {
+      "name": "raen_contract_analysis",
+      "title": "RAEN Contract Analysis",
+      "description": "Analyze contract text for risky, one-sided, or unusual clauses. Returns a risk score, flagged clauses with severity/explanation/suggested edits (Contract-Eye). $0.005 USDC (x402, Base)."
+    },
+    {
+      "name": "raen_nft_collection_intel",
+      "title": "RAEN NFT Collection Intel (OpenSea)",
+      "description": "Due-diligence snapshot for an NFT collection from OpenSea: floor price, all-time and 1d/7d/30d volume, owners, sales, collection verification status, category and contract addresses. $0.005 USDC (x402, Base)."
+    },
+    {
+      "name": "raen_discovery_audit",
+      "title": "RAEN Discovery-Surface Audit",
+      "description": "Audit a public seller origin for x402 machine-discovery surfaces (/.well-known/x402.json, /llms.txt, /pricing.md, /sample, /openapi.json, /.well-known/mcp/server-card.json, /.well-known/agent-card.json, /.well-known/ai-tool/<slug>.json, root JSON handshake). Returns per-surface pass/fail, grade A-F, findings and fix hints. $0.01 USDC (x402, Base)."
+    },
+    {
+      "name": "raen_server_card",
+      "title": "RAEN MCP Server Card + A2A Agent Card Generator",
+      "description": "Generate ready-to-serve /.well-known/mcp/server-card.json and /.well-known/agent-card.json JSON documents for an x402 seller origin from url, name and optional tools/description/version. Never fetches or modifies your origin. $0.005 USDC (x402, Base)."
+    }
+  ],
+  "resources": [
+    "https://raen-mcp-gateway.fly.dev/openapi.json",
+    "https://raen-mcp-gateway.fly.dev/llms.txt",
+    "https://raen-mcp-gateway.fly.dev/pricing.md",
+    "https://raen-mcp-gateway.fly.dev/sample",
+    "https://raen-mcp-gateway.fly.dev/.well-known/x402.json",
+    "https://raen-mcp-gateway.fly.dev/.well-known/agent-card.json"
+  ]
+}

@@ -1,8 +1,7 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "RAEN MCP Gateway",
-  "description": "RAEN \u2014 12 x402-payable API services on Base, served over one MCP gateway. Legal research, contract review, dispute packages and more; every call settles in USDC via x402 (first call free via charge-and-rebate).",
-  "image": "https://raen-x402-quest.vercel.app/icon.png",
+  "description": "RAEN — 8 x402-payable tools on Base, served over one MCP gateway: law lookup, ticker consensus demo, dispute letter, image generation, contract analysis, NFT collection intel, discovery-surface audit and MCP/A2A server-card generation. Every call settles in USDC via x402 (first call free via charge-and-rebate).",
   "endpoints": [
     {
       "type": "application/json",
@@ -15,29 +14,43 @@
       "transport": "llms.txt"
     },
     {
-      "type": "text/html",
-      "url": "https://raen-api-docs.vercel.app/",
-      "transport": "docs"
-    }
-  ],
-  "registrations": [
-    {
-      "agentId": 1178050,
-      "agentRegistry": "eip155:8453:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+      "type": "application/json",
+      "url": "https://raen-mcp-gateway.fly.dev/openapi.json",
+      "transport": "OpenAPI"
     }
   ],
   "services": [
     {
       "name": "raen_law_lookup",
-      "description": "Look up legal doctrine with citations via the RAEN gateway (x402 USDC on Base)."
+      "description": "US consumer-protection law lookup with citations (FCRA, FDCPA, TILA, state UDAP) via the RAEN gateway. $0.005 USDC per call on Base."
     },
     {
-      "name": "raen_contract_review",
-      "description": "Contract review service (x402)."
+      "name": "raen_ticker_analysis",
+      "description": "Synthetic ticker market-consensus demo (TradingAgents payload, no live market data). $0.001 USDC per call on Base."
     },
     {
-      "name": "raen_dispute_package",
-      "description": "Dispute package generation (x402)."
+      "name": "raen_dispute_letter",
+      "description": "FCRA credit dispute letter plus an SVG certificate of dispute. $0.01 USDC per call on Base."
+    },
+    {
+      "name": "raen_image_generate",
+      "description": "AI image generation from a text prompt, returns base64 PNG metadata/JSON. $0.01 USDC per call on Base."
+    },
+    {
+      "name": "raen_contract_analysis",
+      "description": "Contract clause risk analysis: risk score, flagged clauses with severity and suggested edits. $0.005 USDC per call on Base."
+    },
+    {
+      "name": "raen_nft_collection_intel",
+      "description": "NFT collection due-diligence from OpenSea: floor, volume, owners, sales, contract addresses. $0.005 USDC per call on Base."
+    },
+    {
+      "name": "raen_discovery_audit",
+      "description": "Audit a public seller origin for x402 machine-discovery surfaces (x402 manifest, llms.txt, pricing.md, sample, openapi, MCP server card, A2A agent card, ai-tool manifest, root JSON handshake): per-surface pass/fail, grade A-F, findings and fix hints. $0.01 USDC per call on Base."
+    },
+    {
+      "name": "raen_server_card",
+      "description": "Generate ready-to-serve /.well-known/mcp/server-card.json and /.well-known/agent-card.json JSON documents for an x402 seller origin. $0.005 USDC per call on Base."
     }
   ],
   "agentWallet": {
