@@ -53,7 +53,7 @@ async function facilitatorCall(path, body) {
  * @param {number} usdPrice   tool price in USD
  * @returns {{ok:boolean, kind:string, detail?:string, tx?:string|null, receipt?:object}}
  */
-export async function settleToolPayment(rawHeader, toolName, usdPrice) {
+async function prepareAndVerify(rawHeader, toolName, usdPrice) {
   let payload;
   try {
     const b64 = rawHeader.replace(/^base64:/i, "").trim();
@@ -141,10 +141,48 @@ export async function settleToolPayment(rawHeader, toolName, usdPrice) {
     // A pre-settled authorization (buyer settled via the facilitator directly, then
     // retried) fails VERIFY with nonce-already-used — honor it the same as settle failure.
     if (detail.toLowerCase().includes("already_used") || detail.toLowerCase().includes("used or canceled") || detail.toLowerCase().includes("already")) {
-      return deliverPreSettled(rawHeader, toolName, usdPrice, auth);
+      // COST-GUARD (2027-01-02): a payload this process already delivered must not
+      // pass the pre-handler gate — deliverPreSettled would reject it as a replay
+      // only after the handler had already paid the upstream wall.
+      const hash = crypto.createHash("sha256").update(String(rawHeader)).digest("hex");
+      if (deliveredPreSettled.has(hash)) {
+        return { ok: false, kind: "replay", detail: "this already-settled payment payload was already redeemed" };
+      }
+      return { ok: true, presettled: true, auth, payerFromPayload };
     }
     return { ok: false, kind: "verify_invalid", detail };
   }
+  return { ok: true, presettled: false, args, auth, payerFromPayload };
+}
+
+/**
+ * Verify a payment payload WITHOUT settling it. COST-GUARD (2027-01-02): the
+ * paid tool handler spends the gateway's own upstream payer wallet
+ * (RAEN_PAYER_KEY) BEFORE the caller's payment is settled, so an unauthenticated
+ * caller with a bogus PAYMENT-SIGNATURE could force real upstream payments.
+ * The HTTP layer calls this first and rejects with 402 when the payment is not valid.
+ * @returns {{ok:boolean, kind?:string, detail?:string, presettled?:boolean, payer?:string|null}}
+ */
+export async function verifyToolPayment(rawHeader, toolName, usdPrice) {
+  const prep = await prepareAndVerify(rawHeader, toolName, usdPrice);
+  if (!prep.ok) return { ok: false, kind: prep.kind, detail: prep.detail };
+  return { ok: true, presettled: !!prep.presettled, payer: prep.payerFromPayload || null };
+}
+
+/**
+ * Verify + settle an x402 payment payload for one tool call.
+ * @param {string} rawHeader  PAYMENT-SIGNATURE / x-payment header value (base64 payload)
+ * @param {string} toolName   requested tool
+ * @param {number} usdPrice   tool price in USD
+ * @returns {{ok:boolean, kind:string, detail?:string, tx?:string|null, receipt?:object}}
+ */
+export async function settleToolPayment(rawHeader, toolName, usdPrice) {
+  const prep = await prepareAndVerify(rawHeader, toolName, usdPrice);
+  if (!prep.ok) return prep;
+  if (prep.presettled) {
+    return deliverPreSettled(rawHeader, toolName, usdPrice, prep.auth);
+  }
+  const { args, payerFromPayload } = prep;
 
   // 2. Settle the signed authorization on-chain.
   let s;

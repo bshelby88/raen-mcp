@@ -88,7 +88,9 @@ test("non-payment methods never settle", () => {
 // ---------- live HTTP integration against a local server (stubbed upstream) ----------
 const PORT = 18093;
 const BASE = `http://127.0.0.1:${PORT}`;
-const FAKE_PAY = Buffer.from(JSON.stringify({ x402Version: 2, payload: {}, accepted: { amount: "5000" } })).toString("base64");
+const FAKE_PAY = Buffer.from(
+  JSON.stringify({ x402Version: 2, payload: {}, accepted: { amount: "5000", payTo: "0x9b8a27e03ceba490953cda8ab1291c0e13baf72f" } }),
+).toString("base64");
 
 function postMcp(body, headers = {}) {
   return fetch(`${BASE}/mcp`, {

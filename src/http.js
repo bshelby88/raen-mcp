@@ -6,7 +6,7 @@ import express from "express";
 import { createRequire } from "node:module";
 import { TOOLS } from "./tools.js";
 import { registerKeyRoutes, isValidGatewayKey } from "./keys.js";
-import { settleToolPayment } from "./settle.js";
+import { settleToolPayment, verifyToolPayment } from "./settle.js";
 import { maybeRebateFirstCall } from "./rebate.js";
 import { validateToolArgs, shouldSettle } from "./paid-call-policy.js";
 
@@ -431,6 +431,22 @@ app.post("/mcp", async (req, res) => {
     const challenge = x402Challenge(toolName);
     res.set("payment-required", Buffer.from(JSON.stringify(challenge)).toString("base64"));
     return res.status(402).json(challenge);
+  }
+  // COST-GUARD (2027-01-02): verify the caller's payment BEFORE the handler runs.
+  // The handler makes a paid upstream call with the gateway's own payer wallet
+  // (RAEN_PAYER_KEY), so with the old order any caller sending a bogus
+  // PAYMENT-SIGNATURE / x-payment header forced real upstream payments (observed
+  // 2027-01-02: 6 bogus probes -> 6 x $0.005 settlements from AgentCash). This is
+  // verify-only; settlement still happens AFTER a successful handler result (F1).
+  {
+    const usd = TOOL_PRICES_USD[toolName] ?? 0.005;
+    const pre = await verifyToolPayment(payHeader, toolName, usd);
+    if (!pre.ok) {
+      const challenge = x402Challenge(toolName);
+      challenge.error = `Payment rejected (${pre.kind}): ${pre.detail}`;
+      res.set("payment-required", Buffer.from(JSON.stringify(challenge)).toString("base64"));
+      return res.status(402).json(challenge);
+    }
   }
   // F1 SETTLE-ORDER DOCTRINE (Franklin ruling afc8fa4b, 2026-11-17): the tool
   // handler runs FIRST (deliverable is produced), settlement happens only on a
