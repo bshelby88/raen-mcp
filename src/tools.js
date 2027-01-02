@@ -25,6 +25,16 @@ function wrap(name, price, result) {
   };
 }
 
+// Upstream async services (tradingagents-x402) return a RELATIVE poll_url
+// ("/api/jobs/<id>"). Through the gateway that URL has no host, so a buyer
+// cannot poll it. Rewrite a leading-slash poll_url to the upstream absolute URL.
+export function absolutizePollUrl(result, baseUrl) {
+  const json = result && result.json;
+  if (!json || typeof json !== "object" || typeof json.poll_url !== "string") return result;
+  if (!json.poll_url.startsWith("/")) return result;
+  return { ...result, json: { ...json, poll_url: `${baseUrl}${json.poll_url}` } };
+}
+
 export const TOOLS = [
   {
     name: "raen_law_lookup",
@@ -47,7 +57,7 @@ export const TOOLS = [
     name: "raen_ticker_analysis",
     title: "RAEN Ticker Consensus Demo",
     description:
-      "Request a synthetic ticker market-consensus demo (TradingAgents payload). No live market data; not financial advice. $0.001 USDC (x402, Base).",
+      "Request a synthetic ticker market-consensus demo (TradingAgents payload). No live market data; not financial advice. Paid calls are async: the call returns HTTP 202 with job_id and an absolute poll_url (GET free; report typically ready in 2-6 minutes; jobs kept 2 hours). $0.001 USDC (x402, Base).",
     inputSchema: {
       type: "object",
       properties: {
@@ -60,7 +70,7 @@ export const TOOLS = [
       const body = { ticker: args.ticker };
       if (args.date) body.date = args.date;
       const r = await paidPost(`${BASE["tradingagents"]}/api/analyze-ticker`, body);
-      return wrap("tradingagents analyze-ticker", "0.001", r);
+      return wrap("tradingagents analyze-ticker", "0.001", absolutizePollUrl(r, BASE["tradingagents"]));
     },
   },
   {
