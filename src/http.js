@@ -270,12 +270,8 @@ app.get(["/human", "/human.json"], (_req, res) => res.json(ESCALATE.human));
 // Accept: application/json — the front-door handshake failure for agents.
 // Machines (and any client not explicitly asking for HTML) get the JSON index
 // at /; browsers (Accept: text/html) keep the landing page below.
-app.use((req, res, next) => {
-  if (req.path !== "/" || (req.method !== "GET" && req.method !== "HEAD")) return next();
-  const accept = String(req.headers.accept || "");
-  if (/text\/html/i.test(accept)) return next();
-  res.set("Cache-Control", "public, max-age=60");
-  return res.json({
+function rootHandshake() {
+  return {
     ok: true,
     service: "raen-mcp-gateway",
     handshake: "root-machine-index",
@@ -295,7 +291,23 @@ app.use((req, res, next) => {
     payment: { scheme: "exact", network: "eip155:8453", asset: "USDC (Base)", payTo: "0x9b8a27e03CEbA490953cDa8AB1291c0E13bAf72F" },
     recovery: "https://settlement-collector.fly.dev/storefront/claims",
     docs: "https://raen-mcp-gateway.fly.dev/openapi.json",
-  });
+  };
+}
+app.use((req, res, next) => {
+  if (req.path !== "/" || (req.method !== "GET" && req.method !== "HEAD")) return next();
+  const accept = String(req.headers.accept || "");
+  if (/text\/html/i.test(accept)) return next();
+  res.set("Cache-Control", "public, max-age=60");
+  return res.json(rootHandshake());
+});
+
+// [POST-ROOT] 2027-01-02 CROWN: agents probe the root with POST too. Any non-GET/HEAD
+// root request gets the same machine handshake instead of Express's HTML
+// "Cannot POST /" 404 (GET/HEAD keep the JSON index above and the HTML landing page below).
+app.all("/", (req, res, next) => {
+  if (req.method === "GET" || req.method === "HEAD") return next();
+  res.set("Allow", "GET, HEAD, OPTIONS");
+  res.json(rootHandshake());
 });
 
 // Landing page (GET /): lightweight discoverability surface linking the Agent Kit and free tools.
