@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node src/index.js",
     "start:http": "node src/http.js",
-    "test": "node --test test/rebate.test.js test/rebate-e2e.test.js test/discovery.test.js && node test/arc113-paid-call-policy.test.js && node test/pub-truth.test.js",
+    "test": "node --test test/rebate.test.js test/rebate-e2e.test.js test/discovery.test.js test/challenge-bazaar.test.js && node test/arc113-paid-call-policy.test.js && node test/pub-truth.test.js",
     "test:paid": "node test/paid-call.js"
   },
   "engines": { "node": ">=20" },

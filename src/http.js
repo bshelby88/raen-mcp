@@ -69,6 +69,113 @@ function withPaymentInstructions(challenge) {
   return challenge;
 }
 
+// Example tools/call arguments for the CDP Bazaar discovery declaration, keyed by tool name.
+// Unknown names (incl. the "unpaid-request" gate sentinel) fall back to raen_law_lookup.
+const TOOL_EXAMPLE_ARGS = {
+  raen_law_lookup: { topic: "Delaware LLC formation" },
+  raen_ticker_analysis: { ticker: "NVDA" },
+  raen_dispute_letter: { creditor: "Example Bank", reason: "Debt is not mine / inaccurate reporting" },
+  raen_image_generate: { prompt: "Minimalist lighthouse logo, flat vector style" },
+  raen_contract_analysis: {
+    text: "The Vendor may terminate this Agreement at any time without notice. All work product shall become the exclusive property of the Vendor.",
+  },
+  raen_nft_collection_intel: { slug: "pudgypenguins" },
+  raen_discovery_audit: { url: "https://seller.example" },
+  raen_server_card: { url: "https://seller.example", name: "Seller x402" },
+};
+
+// Bazaar discovery extension for a POST /mcp JSON-RPC body (body-style).
+// The example body names the requested tool so the advertised example matches the SKU.
+function bazaarPostExtension(toolName) {
+  const exampleTool = TOOL_EXAMPLE_ARGS[toolName] ? toolName : "raen_law_lookup";
+  const usd = TOOL_PRICES_USD[toolName] ?? 0.005;
+  const price = `$${usd.toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}`;
+  return {
+    info: {
+      input: {
+        type: "http",
+        method: "POST",
+        bodyType: "json",
+        body: {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: exampleTool, arguments: TOOL_EXAMPLE_ARGS[exampleTool] },
+        },
+      },
+      output: {
+        type: "json",
+        example: { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: `[${exampleTool} · ${price} x402 paid · live] ...` }] } },
+      },
+    },
+    schema: {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      type: "object",
+      properties: {
+        input: {
+          type: "object",
+          properties: {
+            type: { type: "string", const: "http" },
+            method: { type: "string", enum: ["POST"] },
+            bodyType: { type: "string", enum: ["json"] },
+            body: { type: "object", description: "MCP JSON-RPC 2.0 tools/call body" },
+          },
+          required: ["type", "method", "bodyType", "body"],
+          additionalProperties: false,
+        },
+        output: {
+          type: "object",
+          properties: { type: { type: "string" }, example: { type: "object" } },
+          required: ["type"],
+        },
+      },
+      required: ["input"],
+    },
+  };
+}
+
+// Bazaar discovery extension for the GET /mcp discovery wall (query-style, no body).
+// A body-style declaration on a GET challenge fails CDP validate with
+// `bazaar.info.input.method.matches_request: Endpoint declares method POST but was probed with GET`
+// because declareDiscoveryExtension forces info.input.method=POST whenever bodyType is present.
+function bazaarGetExtension() {
+  return {
+    info: {
+      input: { type: "http", method: "GET", queryParams: {} },
+      output: {
+        type: "json",
+        example: {
+          x402Version: 2,
+          error: "Payment required",
+          resource: { url: "https://raen-mcp-gateway.fly.dev/mcp", serviceName: "raen-mcp-gateway" },
+        },
+      },
+    },
+    schema: {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      type: "object",
+      properties: {
+        input: {
+          type: "object",
+          properties: {
+            type: { type: "string", const: "http" },
+            method: { type: "string", enum: ["GET"] },
+            queryParams: { type: "object", properties: {}, additionalProperties: false },
+          },
+          required: ["type", "method"],
+          additionalProperties: false,
+        },
+        output: {
+          type: "object",
+          properties: { type: { type: "string" }, example: { type: "object" } },
+          required: ["type"],
+        },
+      },
+      required: ["input"],
+    },
+  };
+}
+
 // Canonical x402 v2 challenge (mirrors GET /mcp wall). Amount matches the requested tool.
 function x402Challenge(toolName) {
   const usd = TOOL_PRICES_USD[toolName] ?? 0.005;
@@ -92,35 +199,7 @@ function x402Challenge(toolName) {
       extra: { name: "USD Coin", version: "2" },
     }],
     extensions: {
-      bazaar: {
-        info: {
-          input: { type: "http", method: "POST", bodyType: "json", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "raen_law_lookup", arguments: { topic: "Delaware LLC formation" } } } },
-          output: { type: "json", example: { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: "[raen law-lookup · $0.005 x402 paid · live] ..." }] } } },
-        },
-        schema: {
-          $schema: "https://json-schema.org/draft/2020-12/schema",
-          type: "object",
-          properties: {
-            input: {
-              type: "object",
-              properties: {
-                type: { type: "string", const: "http" },
-                method: { type: "string", enum: ["POST"] },
-                bodyType: { type: "string", enum: ["json"] },
-                body: { type: "object", description: "MCP JSON-RPC 2.0 tools/call body" },
-              },
-              required: ["type", "method", "bodyType", "body"],
-              additionalProperties: false,
-            },
-            output: {
-              type: "object",
-              properties: { type: { type: "string" }, example: { type: "object" } },
-              required: ["type"],
-            },
-          },
-          required: ["input"],
-        },
-      },
+      bazaar: bazaarPostExtension(toolName),
     },
   });
 }
@@ -292,35 +371,7 @@ app.get("/mcp", (req, res) => {
       extra: { name: "USD Coin", version: "2" },
     }],
     extensions: {
-      bazaar: {
-        info: {
-          input: { type: "http", method: "POST", bodyType: "json", body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "raen_law_lookup", arguments: { topic: "Delaware LLC formation" } } } },
-          output: { type: "json", example: { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: "[raen law-lookup · $0.005 x402 paid · live] ..." }] } } },
-        },
-        schema: {
-          $schema: "https://json-schema.org/draft/2020-12/schema",
-          type: "object",
-          properties: {
-            input: {
-              type: "object",
-              properties: {
-                type: { type: "string", const: "http" },
-                method: { type: "string", enum: ["POST"] },
-                bodyType: { type: "string", enum: ["json"] },
-                body: { type: "object", description: "MCP JSON-RPC 2.0 tools/call body" },
-              },
-              required: ["type", "method", "bodyType", "body"],
-              additionalProperties: false,
-            },
-            output: {
-              type: "object",
-              properties: { type: { type: "string" }, example: { type: "object" } },
-              required: ["type"],
-            },
-          },
-          required: ["input"],
-        },
-      },
+      bazaar: bazaarGetExtension(),
     },
   };
   withPaymentInstructions(challenge);
